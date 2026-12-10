@@ -32,9 +32,12 @@ a{color:#72b8ff;text-decoration:none}
 
 <main>
   <h1>إنشاء البحث البحثي</h1>
-  <p class="note">دع الذكاء الاصطناعي يساعدك في إعداد مسودة بحثك، ثم راجعها بنفسك.</p>
+  <p class="note">اكتب اسمك، ثم أنشئ مسودة البحث وراجعها قبل الحفظ.</p>
 
   <section class="card">
+
+    <label for="studentName">اسم الطالب بالكامل</label>
+    <input id="studentName" type="text" placeholder="اكتب اسم الطالب بالكامل" required>
 
     <label for="question">السؤال الفرعي</label>
     <textarea id="question" readonly>جاري تحميل السؤال...</textarea>
@@ -73,6 +76,7 @@ const params = new URLSearchParams(location.search);
 const questionId = params.get("question_id");
 const projectId = params.get("project_id");
 
+const studentNameBox = document.getElementById("studentName");
 const questionBox = document.getElementById("question");
 const titleBox = document.getElementById("title");
 const contentBox = document.getElementById("content");
@@ -102,6 +106,15 @@ async function loadPage(){
     }
 
     currentUser = sessionData.session.user;
+
+    const savedName =
+      currentUser.user_metadata?.full_name ||
+      currentUser.user_metadata?.name ||
+      "";
+
+    if(savedName){
+      studentNameBox.value = savedName;
+    }
 
     if(!questionId){
       questionBox.value = "لم يتم اختيار سؤال فرعي";
@@ -199,8 +212,15 @@ async function generateResearch(){
 }
 
 async function saveDraft(){
+  const studentName = studentNameBox.value.trim();
   const title = titleBox.value.trim();
   const content = contentBox.value.trim();
+
+  if(!studentName){
+    message.textContent = "اكتب اسم الطالب بالكامل أولاً.";
+    studentNameBox.focus();
+    return;
+  }
 
   if(!currentUser || !currentQuestion){
     message.textContent = "لم يتم تحميل بيانات الطالب والسؤال.";
@@ -217,7 +237,8 @@ async function saveDraft(){
 
   try{
     const savedContent =
-      "عنوان البحث: " + title +
+      "اسم الطالب: " + studentName +
+      "\n\nعنوان البحث: " + title +
       "\n\nالسؤال الفرعي: " + currentQuestion.question +
       "\n\n" + content;
 
@@ -256,7 +277,7 @@ async function saveDraft(){
       if(insertError) throw insertError;
     }
 
-    message.textContent = "تم حفظ المسودة بنجاح في حسابك.";
+    message.textContent = "تم حفظ المسودة واسم الطالب بنجاح.";
 
   }catch(error){
     console.error(error);
