@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الطالب | PROJEX</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1225;color:white;font-family:Tahoma,Arial;line-height:1.8}
+header{padding:18px 6%;background:#141f38;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #283957}
+.logo{font-size:25px;color:#55a8ff;font-weight:bold}
+.container{max-width:1000px;margin:35px auto;padding:20px}
+.welcome{background:linear-gradient(120deg,#193b69,#16233f);padding:25px;border-radius:16px}
+.welcome h1{margin:0 0 5px;font-size:25px}
+.welcome p{color:#c1d3eb;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:25px}
+.card{background:#141f38;border:1px solid #283957;padding:22px;border-radius:15px}
+.card h3{color:#72b8ff}
+.card p{color:#aebbd3;font-size:14px}
+button,.btn{display:inline-block;background:#287fe5;color:white;border:0;padding:11px 20px;border-radius:9px;text-decoration:none;font-size:14px;cursor:pointer}
+button:disabled{opacity:.6}
+.support{text-align:center;margin:35px 0;padding:20px;border-top:1px solid #283957;color:#aebbd3}
+a{color:#72b8ff}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PROJEX.</div>
+  <button id="logoutBtn">تسجيل الخروج</button>
+</header>
+
+<main class="container">
+  <section class="welcome">
+    <h1>أهلاً بك في PROJEX 👋</h1>
+    <p id="studentName">جارٍ تحميل بياناتك...</p>
+  </section>
+
+  <h2>لوحة الطالب</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>📚 المشروعات البحثية</h3>
+      <p>استعرض المشروعات والأسئلة الفرعية المتاحة.</p>
+      <a class="btn" href="projects.html">عرض المشروعات</a>
+    </div>
+
+    <div class="card">
+      <h3>✍️ إنشاء بحث جديد</h3>
+      <p>اختر سؤالك الفرعي وابدأ إعداد بحثك بمساعدة الذكاء الاصطناعي.</p>
+      <a class="btn" href="projects.html">ابدأ الآن</a>
+    </div>
+
+    <div class="card">
+      <h3>📝 أبحاثي</h3>
+      <p>راجع الأبحاث التي أنشأتها واحفظ تعديلاتك.</p>
+      <a class="btn" href="my-research.html">أبحاثي</a>
+    </div>
+  </div>
+</main>
+
+<div class="support">
+  **الدعم الفني – PROJEX**<br>
+  <a href="https://wa.me/201103886188">01103886188</a>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+
+const nameElement = document.getElementById('studentName');
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  nameElement.textContent = 'سيتم تفعيل الحساب بعد ربط قاعدة البيانات.';
+} else {
+  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const { data: { user }, error } = await db.auth.getUser();
+
+  if (error || !user) {
+    location.href = 'login.html';
+  } else {
+    nameElement.textContent = user.user_metadata?.full_name || user.email;
+  }
+
+  document.getElementById('logoutBtn').onclick = async () => {
+    await db.auth.signOut();
+    location.href = 'login.html';
+  };
+}
+</script>
+</body>
+</html>
