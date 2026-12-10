@@ -5,10 +5,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الأسئلة الفرعية | PROJEX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1225;color:white;font-family:Tahoma,Arial;line-height:1.8}
-header{background:#141f38;padding:18px 6%;display:flex;justify-content:space-between;align-items:center}
+header{background:#141f38;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .logo{font-size:25px;color:#55a8ff;font-weight:bold}
 main{max-width:950px;margin:30px auto;padding:20px}
 .card{background:#141f38;border:1px solid #283957;border-radius:14px;padding:20px;margin:16px 0}
@@ -16,6 +17,7 @@ main{max-width:950px;margin:30px auto;padding:20px}
 p{color:#bdcbe0}
 button{background:#287fe5;color:white;border:0;padding:11px 20px;border-radius:9px;cursor:pointer;font-size:14px}
 a{color:#72b8ff;text-decoration:none}
+#message{text-align:center;padding:20px}
 </style>
 </head>
 <body>
@@ -25,43 +27,106 @@ a{color:#72b8ff;text-decoration:none}
 </header>
 
 <main>
-  <h1>الأسئلة الفرعية</h1>
-  <p>المشروع: قانون مور وطاقة الخوادم</p>
+  <h1>الأسئلة الفرعية 📚</h1>
+  <h3 id="projectTitle">جاري تحميل المشروع...</h3>
   <p>اختر السؤال الذي تعمل عليه:</p>
-
-  <div id="questions"></div>
+  <div id="questions">
+    <p id="message">جاري تحميل الأسئلة...</p>
+  </div>
 </main>
 
 <script>
-const questions = [
-"اشرح مراحل تطور المعالجات والحواسيب منذ أربعينيات القرن الماضي حتى اليوم، وكيف تغيرت كفاءة استهلاك الطاقة.",
-"حلل التحديات الفيزيائية التي تهدد استمرار قانون مور، مثل التيارات المتسربة والحرارة، وتأثيرها على استهلاك طاقة الخوادم.",
-"قيّم تأثير نمو الخدمات الرقمية مثل الحوسبة السحابية والذكاء الاصطناعي والهواتف الذكية بين عامي 2010 و2025 على استهلاك الكهرباء في مراكز البيانات.",
-"قارن بين خوادم عام 2010 والخوادم الحديثة من حيث الأداء والذاكرة واستهلاك الطاقة.",
-"قيّم دور المعالجات المتخصصة مثل GPU وTPU في تحسين كفاءة الطاقة داخل الخوادم."
-];
+const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
 
-const container = document.getElementById("questions");
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-questions.forEach((question, index) => {
-  const card = document.createElement("section");
-  card.className = "card";
+const params = new URLSearchParams(location.search);
+const projectId = params.get("project_id");
 
-  const title = document.createElement("h3");
-  title.textContent = "السؤال الفرعي " + (index + 1);
+async function loadQuestions() {
+  const container = document.getElementById("questions");
+  const title = document.getElementById("projectTitle");
 
-  const description = document.createElement("p");
-  description.textContent = question;
+  try {
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
 
-  const button = document.createElement("button");
-  button.textContent = "اختيار هذا السؤال";
-  button.onclick = () => {
-    location.href = "write.html?question=" + encodeURIComponent(question);
-  };
+    if (sessionError) throw sessionError;
 
-  card.append(title, description, button);
-  container.appendChild(card);
-});
+    if (!sessionData.session) {
+      location.href = "login.html";
+      return;
+    }
+
+    if (!projectId) {
+      title.textContent = "لم يتم اختيار مشروع";
+      container.innerHTML =
+        '<p id="message">ارجع إلى صفحة المشروعات واختر مشروعًا أولاً.</p>';
+      return;
+    }
+
+    const { data: project, error: projectError } = await db
+      .from("projects")
+      .select("id,title")
+      .eq("id", projectId)
+      .eq("is_active", true)
+      .single();
+
+    if (projectError) throw projectError;
+
+    title.textContent = "المشروع: " + project.title;
+
+    const { data, error } = await db
+      .from("sub_questions")
+      .select("id,question")
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    container.innerHTML = "";
+
+    if (!data || data.length === 0) {
+      container.innerHTML =
+        '<p id="message">لا توجد أسئلة فرعية لهذا المشروع حاليًا.</p>';
+      return;
+    }
+
+    data.forEach((item, index) => {
+      const card = document.createElement("section");
+      card.className = "card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = "السؤال الفرعي " + (index + 1);
+
+      const description = document.createElement("p");
+      description.textContent = item.question;
+
+      const button = document.createElement("button");
+      button.textContent = "اختيار هذا السؤال";
+
+      button.onclick = () => {
+        location.href =
+          "write.html?question_id=" +
+          encodeURIComponent(item.id) +
+          "&project_id=" +
+          encodeURIComponent(projectId);
+      };
+
+      card.append(heading, description, button);
+      container.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    title.textContent = "تعذر تحميل المشروع";
+    container.innerHTML =
+      '<p id="message">حدث خطأ أثناء تحميل البيانات. حاول مرة أخرى.</p>';
+  }
+}
+
+loadQuestions();
 </script>
 </body>
 </html>
