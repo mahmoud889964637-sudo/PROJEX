@@ -42,6 +42,7 @@ button:disabled{opacity:.5}
 .combined-question{background:#0b1225;border:1px solid #344968;border-radius:10px;padding:16px;margin:14px 0}
 .combined-question h4{color:#55a8ff;margin:0 0 8px}
 .research-content{white-space:pre-wrap;overflow-wrap:anywhere;background:#101b31;padding:12px;border-radius:8px;margin-top:10px}
+.student-name-input{margin:8px 0 14px}
 @media print{
  body{background:white;color:black}
  header,#loginSection,.no-print,#dashboard>.box:first-child,.stats{display:none!important}
@@ -51,6 +52,16 @@ button:disabled{opacity:.5}
  .combined-question{background:white;color:black;border:1px solid #aaa;break-inside:avoid}
  .research-content{background:white;color:black;border:1px solid #ddd}
  .small{color:#444}
+ .student-name-input{
+  background:white!important;
+  color:black!important;
+  border:0!important;
+  border-bottom:1px solid #777!important;
+  border-radius:0!important;
+  padding:5px!important;
+  font-size:15px!important;
+  -webkit-text-fill-color:black!important;
+ }
 }
 </style>
 </head>
@@ -145,7 +156,7 @@ button:disabled{opacity:.5}
 
   <section id="combineTab" class="tabContent hidden">
    <h3>تجميع المشروع بالكامل</h3>
-   <p class="small">اختر المشروع لعرض الأسئلة وأسماء الطلاب والأبحاث المحفوظة.</p>
+   <p class="small">اختر المشروع، ثم اكتب اسم الطالب أمام كل سؤال بنفسك.</p>
 
    <label>اختر المشروع</label>
    <select id="combineProject">
@@ -466,14 +477,26 @@ async function combineProject(){
         <div class="combined-question">
          <h4>السؤال ${index+1}</h4>
          <p><strong>${escapeHTML(q.question)}</strong></p>
+
+         <label for="studentName_${index}">
+          اسم الطالب المسؤول عن هذا السؤال:
+         </label>
+
+         <input
+          class="student-name-input"
+          id="studentName_${index}"
+          type="text"
+          placeholder="اكتب اسم الطالب هنا"
+          autocomplete="off"
+         >
       `;
 
       if(research){
         html+=`
-          <p><strong>اسم الطالب:</strong> ${escapeHTML(getStudentName(research))}</p>
-          <p><strong>عنوان البحث والمحتوى:</strong></p>
+          <p><strong>محتوى البحث:</strong></p>
           <div class="research-content">${escapeHTML(extractResearchBody(research.content))}</div>
         `;
+
         if(matches.length>1){
           html+=`<p class="small">تنبيه: توجد ${matches.length} مسودات لهذا السؤال، وتم عرض أحدث مسودة فقط.</p>`;
         }
