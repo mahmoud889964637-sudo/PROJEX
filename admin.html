@@ -10,13 +10,11 @@
 body{
  margin:0;background:#0b1225;color:white;
  font-family:Tahoma,Arial;min-height:100vh;
- display:flex;align-items:center;justify-content:center;
- padding:20px
+ display:flex;align-items:center;justify-content:center;padding:20px
 }
 .box{
  width:100%;max-width:420px;background:#141f38;
- border:1px solid #283957;border-radius:18px;
- padding:30px
+ border:1px solid #283957;border-radius:18px;padding:30px
 }
 .logo{text-align:center;font-size:32px;font-weight:bold;color:#55a8ff}
 h2{text-align:center;margin-top:8px}
@@ -32,8 +30,9 @@ button{
  background:#287fe5;color:white;border:0;
  border-radius:9px;font-size:16px;cursor:pointer
 }
+button:disabled{opacity:.6}
+#message{font-size:14px;line-height:1.7}
 .note{font-size:12px;color:#91a4c2}
-#message{color:#ffb6b6;font-size:14px}
 </style>
 </head>
 <body>
@@ -44,25 +43,74 @@ button{
 
  <form id="adminForm">
   <label>رقم الموبايل</label>
-  <input id="phone" type="tel" value="01103886188"
-   readonly required>
+  <input id="phone" type="tel" value="01103886188" readonly>
 
   <label>كلمة المرور</label>
   <input id="password" type="password"
    placeholder="أدخل كلمة المرور" required>
 
-  <button type="submit">دخول الإدارة</button>
+  <button id="submitBtn" type="submit">دخول الإدارة</button>
   <p id="message"></p>
  </form>
-
  <p class="note">هذه البوابة مخصصة لمسؤول المنصة فقط.</p>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-document.getElementById("adminForm").addEventListener("submit",e=>{
- e.preventDefault();
- document.getElementById("message").textContent =
- "سيتم تفعيل تسجيل الدخول بعد ربط نظام المصادقة الآمن.";
+const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const ADMIN_EMAIL = "mahmoud889964637@gmail.com";
+
+document.getElementById("adminForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const message = document.getElementById("message");
+  const button = document.getElementById("submitBtn");
+  const phone = document.getElementById("phone").value;
+  const password = document.getElementById("password").value;
+
+  if (phone !== "01103886188") {
+    message.textContent = "رقم الهاتف غير صحيح.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "جارٍ التحقق من بيانات الدخول...";
+
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email: ADMIN_EMAIL,
+      password: password
+    });
+
+    if (error) throw error;
+
+    const { data: isAdmin, error: adminError } =
+      await db.rpc("is_admin");
+
+    if (adminError) throw adminError;
+
+    if (isAdmin !== true) {
+      await db.auth.signOut();
+      throw new Error("هذا الحساب ليس لديه صلاحية الإدارة.");
+    }
+
+    message.textContent = "تم التحقق من حساب الإدارة بنجاح.";
+    message.style.color = "#7ee0a1";
+
+    // سنحدد صفحة لوحة الإدارة في الخطوة التالية.
+  } catch (error) {
+    message.textContent = error.message || "حدث خطأ أثناء تسجيل الدخول.";
+    message.style.color = "#ffb6b6";
+  } finally {
+    button.disabled = false;
+  }
 });
 </script>
 </body>
