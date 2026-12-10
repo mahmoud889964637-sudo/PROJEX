@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إعداد البحث | PROJEX</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1225;color:white;font-family:Tahoma,Arial;line-height:1.8}
+header{background:#141f38;padding:18px 6%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;color:#55a8ff;font-weight:bold}
+main{max-width:850px;margin:30px auto;padding:20px}
+.card{background:#141f38;border:1px solid #283957;border-radius:15px;padding:22px}
+label{display:block;margin:15px 0 7px}
+input,textarea{width:100%;padding:13px;border-radius:9px;border:1px solid #344968;background:#0b1225;color:white;font-family:Tahoma;font-size:15px}
+textarea{min-height:180px;resize:vertical}
+button{background:#287fe5;color:white;border:0;padding:12px 22px;border-radius:9px;cursor:pointer;font-size:15px;margin-top:15px}
+a{color:#72b8ff;text-decoration:none}
+.note{color:#aebbd3;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">PROJEX.</div>
+  <a href="research.html">العودة للأسئلة</a>
+</header>
+
+<main>
+  <h1>إعداد البحث</h1>
+  <p class="note">اكتب بيانات بحثك واحتفظ بمسودتك لمراجعتها.</p>
+
+  <section class="card">
+    <label for="question">السؤال الفرعي</label>
+    <textarea id="question" readonly></textarea>
+
+    <label for="title">عنوان البحث</label>
+    <input id="title" placeholder="اكتب عنوان البحث">
+
+    <label for="content">محتوى البحث</label>
+    <textarea id="content" placeholder="اكتب محتوى البحث هنا..."></textarea>
+
+    <p class="note">يمكنك مراجعة المحتوى وإضافة ملاحظاتك ومصادرك قبل تسليم البحث.</p>
+
+    <button onclick="saveDraft()">حفظ المسودة</button>
+    <p id="message" class="note"></p>
+  </section>
+</main>
+
+<script>
+const params = new URLSearchParams(location.search);
+document.getElementById("question").value =
+  params.get("question") || "لم يتم اختيار سؤال فرعي";
+
+function saveDraft(){
+  const title = document.getElementById("title").value.trim();
+  const content = document.getElementById("content").value.trim();
+  const question = document.getElementById("question").value;
+
+  if(!title || !content){
+    document.getElementById("message").textContent =
+      "من فضلك اكتب عنوان البحث ومحتواه أولاً.";
+    return;
+  }
+
+  const draft = {title, content, question, savedAt:new Date().toISOString()};
+  localStorage.setItem("projex_draft", JSON.stringify(draft));
+
+  document.getElementById("message").textContent =
+    "تم حفظ المسودة على هذا الجهاز بنجاح.";
+}
+</script>
+</body>
+</html>
