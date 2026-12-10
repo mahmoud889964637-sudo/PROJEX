@@ -94,8 +94,36 @@ function printText(encoded){const w=window.open("","_blank");if(!w)return;const 
 async function loadPayments(){const {data,error}=await db.from("payment_requests").select("*").order("created_at",{ascending:false}).limit(300);if(error)throw error;const rows=[];for(const r of (data||[])){const p=profilesCache.find(x=>x.id===r.user_id);let receipt="—";if(r.receipt_url){const {data:signed,error:se}=await db.storage.from("payment-receipts").createSignedUrl(r.receipt_url,300);if(!se&&signed?.signedUrl)receipt=`<a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener">فتح الإيصال</a>`;else receipt='<span class="muted">تعذر فتح الإيصال</span>';}const status=r.status==="pending"?"قيد المراجعة":r.status==="approved"?"مقبول":"مرفوض";const actions=r.status==="pending"?`<input id="days-${r.id}" type="number" min="1" value="${Number($("defaultDays").value)||30}" style="width:85px"><button class="good" onclick="reviewPayment('${r.id}',true)">موافقة</button><button class="danger" onclick="reviewPayment('${r.id}',false)">رفض</button>`:"—";rows.push([esc(p?.full_name||p?.email||r.user_id),esc(r.amount??"—"),receipt,esc(status),esc(r.created_at?new Date(r.created_at).toLocaleString("ar-EG"):"—"),actions]);}$("paymentsTable").innerHTML=table(["الطالب","المبلغ","الإيصال","الحالة","التاريخ","الإجراء"],rows);}
 async function reviewPayment(id,approved){try{let days=null;if(approved){days=Number($("days-"+id)?.value);if(!Number.isInteger(days)||days<1)throw new Error("اكتب مدة اشتراك صحيحة بالأيام.");}const {data,error}=await db.rpc("review_payment_request",{p_request_id:id,p_approved:approved,p_duration_days:days});if(error)throw error;if(data?.success===false)throw new Error(data.message||"تعذر تنفيذ المراجعة.");await loadPayments();notify(approved?"تمت الموافقة وتفعيل الاشتراك بالمدة المحددة.":"تم رفض طلب الدفع.");}catch(e){fail(e);}}
 function randomCode(){const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);return "PX-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();}
-async function createCode(){try{const type=$("codeType").value,days=Number($("codeDays").value),expiry=$("codeExpiry").value;if(type==="duration"&&(!Number.isInteger(days)||days<1))throw new Error("حدد مدة صحيحة.");const row={code:randomCode(),code_type:type,duration_days:type==="duration"?days:null,max_uses:1,used_count:0,is_active:true,expires_at:expiry?new Date(expiry).toISOString():null};const {error}=await db.from("activation_codes").insert(row);if(error)throw error;$("newCodeMsg").textContent="الكود الجديد: "+row.code+" — انسخه واحتفظ به."; $("newCodeMsg").className="msg success";$("newCodeMsg").classList.remove("hidden");await loadCodes();}catch(e){fail(e);}}
-async function loadCodes(){const {data,error}=await db.from("activation_codes").select("*").order("created_at",{ascending:false}).limit(300);if(error)throw error;$("codesTable").innerHTML=table(["الكود","النوع","المدة","الاستخدام","الحالة","إجراء"],(data||[]).map(c=>[`<b>${esc(c.code)}</b>`,` ${c.code_type==="one_search"?"بحث واحد":"مدة"}`,esc(c.duration_days||"—"),`${esc(c.used_count||0)} / ${esc(c.max_uses||1)}`,c.is_active?"فعال":"متوقف",`<button class="${c.is_active?'danger':'good'}" onclick="toggleCode('${c.id}',${!c.is_active})">${c.is_active?"إيقاف":"تفعيل"}</button>`]));}
+async function createCode(){
+  try{
+    const type=$("codeType").value;
+    const days=Number($("codeDays").value);
+    const expiry=$("codeExpiry").value;
+
+    if(type==="duration"&&(!Number.isInteger(days)||days<1))
+      throw new Error("حدد مدة صحيحة.");
+
+    // duration_days عمود NOT NULL: كود البحث الواحد يأخذ 0 لأنه لا يمنح مدة اشتراك.
+    const row={
+      code:randomCode(),
+      code_type:type,
+      duration_days:type==="duration"?days:0,
+      max_uses:1,
+      used_count:0,
+      is_active:true,
+      expires_at:expiry?new Date(expiry).toISOString():null
+    };
+
+    const {error}=await db.from("activation_codes").insert(row);
+    if(error)throw error;
+
+    $("newCodeMsg").textContent="الكود الجديد: "+row.code+" — انسخه واحتفظ به.";
+    $("newCodeMsg").className="msg success";
+    $("newCodeMsg").classList.remove("hidden");
+    await loadCodes();
+  }catch(e){fail(e);}
+}
+async function loadCodes(){const {data,error}=await db.from("activation_codes").select("*").order("created_at",{ascending:false}).limit(300);if(error)throw error;$("codesTable").innerHTML=table(["الكود","النوع","المدة","الاستخدام","الحالة","إجراء"],(data||[]).map(c=>[`<b>${esc(c.code)}</b>`,` ${c.code_type==="one_search"?"بحث واحد":"مدة"}`,esc(c.duration_days??"—"),`${esc(c.used_count||0)} / ${esc(c.max_uses||1)}`,c.is_active?"فعال":"متوقف",`<button class="${c.is_active?'danger':'good'}" onclick="toggleCode('${c.id}',${!c.is_active})">${c.is_active?"إيقاف":"تفعيل"}</button>`]));}
 async function toggleCode(id,value){try{const {error}=await db.from("activation_codes").update({is_active:value}).eq("id",id);if(error)throw error;await loadCodes();notify("تم تحديث الكود.");}catch(e){fail(e);}}
 async function loadSettings(){const {data,error}=await db.from("payment_settings").select("*").eq("id",1).maybeSingle();if(error)throw error;const s=data||{};$("walletNumber").value=s.wallet_number||"01022598269";$("whatsappNumber").value=s.whatsapp_number||"201022598269";$("paymentPrice").value=s.price??"";$("defaultDays").value=s.default_duration_days||30;}
 async function saveSettings(){try{const row={id:1,wallet_number:$("walletNumber").value.trim(),whatsapp_number:$("whatsappNumber").value.trim(),price:Number($("paymentPrice").value),default_duration_days:Number($("defaultDays").value),updated_at:new Date().toISOString()};if(!row.wallet_number)throw new Error("أدخل رقم المحفظة.");if(!row.whatsapp_number)throw new Error("أدخل رقم واتساب.");if(!Number.isFinite(row.price)||row.price<0)throw new Error("السعر غير صحيح.");if(!Number.isInteger(row.default_duration_days)||row.default_duration_days<1)throw new Error("المدة الافتراضية غير صحيحة.");const {error}=await db.from("payment_settings").upsert(row,{onConflict:"id"});if(error)throw error;notify("تم حفظ إعدادات الدفع.");}catch(e){fail(e);}}
