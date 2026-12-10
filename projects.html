@@ -5,17 +5,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>المشروعات البحثية | PROJEX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1225;color:white;font-family:Tahoma,Arial;line-height:1.8}
-header{background:#141f38;padding:18px 6%;display:flex;justify-content:space-between;align-items:center}
+header{background:#141f38;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .logo{font-size:25px;color:#55a8ff;font-weight:bold}
 main{max-width:950px;margin:35px auto;padding:20px}
 .card{background:#141f38;border:1px solid #283957;border-radius:15px;padding:22px;margin-top:20px}
-.card h2{color:#72b8ff}
+.card h2{color:#72b8ff;font-size:19px}
 p{color:#bdcbe0}
 button,.btn{display:inline-block;background:#287fe5;color:white;border:0;padding:11px 20px;border-radius:9px;text-decoration:none;cursor:pointer;font-size:14px}
-.back{color:#72b8ff}
+.back{color:#72b8ff;text-decoration:none}
+#message{text-align:center;color:#bdcbe0;padding:20px}
+.number{color:#55a8ff;font-weight:bold}
 </style>
 </head>
 <body>
@@ -28,15 +31,78 @@ button,.btn{display:inline-block;background:#287fe5;color:white;border:0;padding
   <h1>المشروعات البحثية 📚</h1>
   <p>اختر المشروع الذي تريد العمل عليه.</p>
 
-  <section class="card">
-    <h2>قانون مور وطاقة الخوادم</h2>
-    <p>دراسة تطور المعالجات واستهلاك الطاقة وكفاءة الخوادم.</p>
-    <a class="btn" href="research.html">عرض الأسئلة الفرعية</a>
-  </section>
-
-  <p style="text-align:center;margin-top:35px;color:#91a4c2">
-    سيتم عرض المشروعات الأخرى هنا عند إضافتها من لوحة الإدارة.
-  </p>
+  <div id="projects">
+    <p id="message">جاري تحميل المشروعات...</p>
+  </div>
 </main>
+
+<script>
+const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function loadProjects() {
+  const container = document.getElementById("projects");
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      location.href = "login.html";
+      return;
+    }
+
+    const { data, error } = await db
+      .from("projects")
+      .select("id,title,description")
+      .eq("is_active", true)
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    container.innerHTML = "";
+
+    if (!data || data.length === 0) {
+      container.innerHTML = '<p id="message">لا توجد مشروعات متاحة حاليًا.</p>';
+      return;
+    }
+
+    data.forEach((project, index) => {
+      const card = document.createElement("section");
+      card.className = "card";
+
+      const title = document.createElement("h2");
+      title.textContent = project.title;
+
+      const description = document.createElement("p");
+      description.textContent =
+        project.description || "اضغط لعرض الأسئلة الفرعية الخاصة بهذا المشروع.";
+
+      const number = document.createElement("p");
+      number.className = "number";
+      number.textContent = "المشروع رقم " + (index + 1);
+
+      const link = document.createElement("a");
+      link.className = "btn";
+      link.href = "research.html?project_id=" + encodeURIComponent(project.id);
+      link.textContent = "عرض الأسئلة الفرعية";
+
+      card.append(number, title, description, link);
+      container.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    container.innerHTML =
+      '<p id="message">تعذر تحميل المشروعات. تأكد من الاتصال وقواعد صلاحيات Supabase.</p>';
+  }
+}
+
+loadProjects();
+</script>
 </body>
 </html>
