@@ -7,77 +7,105 @@
 <title>تسجيل الدخول | PROJEX</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1225;color:white;font-family:Tahoma,Arial;min-height:100vh;display:grid;place-items:center;padding:20px}
-.card{width:100%;max-width:420px;background:#141f38;padding:28px;border:1px solid #283957;border-radius:18px}
+body{
+ margin:0;background:#0b1225;color:white;font-family:Tahoma,Arial;
+ min-height:100vh;display:grid;place-items:center;padding:20px
+}
+.card{
+ width:100%;max-width:420px;background:#141f38;padding:28px;
+ border:1px solid #283957;border-radius:18px
+}
 .logo{text-align:center;font-size:32px;color:#55a8ff;font-weight:bold}
 h2{text-align:center}
 p{text-align:center;color:#aebbd3;font-size:14px}
 label{display:block;margin:15px 0 7px}
-input{width:100%;padding:13px;border-radius:9px;border:1px solid #354562;background:#0b1225;color:white;font-size:15px}
-button{width:100%;padding:14px;margin-top:22px;background:#287fe5;border:0;border-radius:9px;color:white;font-size:16px;font-weight:bold}
+input{
+ width:100%;padding:13px;border-radius:9px;
+ border:1px solid #354562;background:#0b1225;color:white;font-size:15px
+}
+button{
+ width:100%;padding:14px;margin-top:22px;background:#287fe5;
+ border:0;border-radius:9px;color:white;font-size:16px;font-weight:bold;
+ cursor:pointer
+}
+button:disabled{opacity:.6}
 a{color:#72b8ff}
-.support{text-align:center;margin-top:25px;padding-top:15px;border-top:1px solid #354562;color:#aebbd3;font-size:13px}
+.support{
+ text-align:center;margin-top:25px;padding-top:15px;
+ border-top:1px solid #354562;color:#aebbd3;font-size:13px
+}
+#message{line-height:1.7;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
+
 <div class="card">
-  <div class="logo">PROJEX.</div>
-  <h2>تسجيل الدخول</h2>
-  <p>أهلاً بك مرة أخرى في منصتك البحثية</p>
+ <div class="logo">PROJEX.</div>
+ <h2>تسجيل الدخول</h2>
+ <p>أهلاً بك مرة أخرى في منصتك البحثية</p>
 
-  <form id="loginForm">
-    <label>البريد الإلكتروني</label>
-    <input id="email" type="email" placeholder="example@email.com" required>
+ <form id="loginForm">
+  <label>البريد الإلكتروني</label>
+  <input id="email" type="email"
+   placeholder="example@email.com" required>
 
-    <label>كلمة المرور</label>
-    <input id="password" type="password" placeholder="كلمة المرور" required>
+  <label>كلمة المرور</label>
+  <input id="password" type="password"
+   placeholder="كلمة المرور" required>
 
-    <button id="loginBtn" type="submit">دخول إلى حسابي</button>
-  </form>
+  <button id="loginBtn" type="submit">دخول إلى حسابي</button>
+  <p id="message"></p>
+ </form>
 
-  <p>ليس لديك حساب؟ <a href="register.html">إنشاء حساب جديد</a></p>
+ <p>ليس لديك حساب؟ <a href="register.html">إنشاء حساب جديد</a></p>
 
-  <div class="support">
-    الدعم الفني<br>
-    <a href="https://wa.me/201103886188">01103886188</a>
-  </div>
+ <div class="support">
+  الدعم الفني<br>
+  <a href="https://wa.me/201103886188">01103886188</a>
+ </div>
 </div>
 
-<script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
 
-const SUPABASE_URL = '';
-const SUPABASE_ANON_KEY = '';
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
 
-document.getElementById('loginForm').addEventListener('submit', async e => {
-  e.preventDefault();
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
 
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    alert('سيتم تفعيل تسجيل الدخول بعد ربط قاعدة البيانات.');
-    return;
+ const btn=document.getElementById("loginBtn");
+ const message=document.getElementById("message");
+
+ btn.disabled=true;
+ btn.textContent="جارٍ تسجيل الدخول...";
+ message.textContent="";
+
+ try{
+  const {data,error}=await db.auth.signInWithPassword({
+   email:document.getElementById("email").value.trim(),
+   password:document.getElementById("password").value
+  });
+
+  if(error)throw error;
+
+  if(data.user){
+   location.href="dashboard.html";
   }
 
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const btn = document.getElementById('loginBtn');
-  btn.disabled = true;
-  btn.textContent = 'جارٍ تسجيل الدخول...';
-
-  try {
-    const { error } = await db.auth.signInWithPassword({
-      email: document.getElementById('email').value.trim(),
-      password: document.getElementById('password').value
-    });
-
-    if (error) throw error;
-
-    location.href = 'dashboard.html';
-  } catch (error) {
-    alert('تعذر تسجيل الدخول: ' + error.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'دخول إلى حسابي';
-  }
+ }catch(error){
+  message.style.color="#ffb6b6";
+  message.textContent="تعذر تسجيل الدخول: "+error.message;
+ }finally{
+  btn.disabled=false;
+  btn.textContent="دخول إلى حسابي";
+ }
 });
 </script>
+
 </body>
 </html>
