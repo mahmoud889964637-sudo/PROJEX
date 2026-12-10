@@ -1,10 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101a35">
+  <meta name="theme-color" content="#0b1225">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PROJEX">
+  <link rel="manifest" href="/PROJEX/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/PROJEX/icons/icon-192.png">
   <title>PROJEX | منصة المشروعات البحثية</title>
   <style>
     *{box-sizing:border-box}
@@ -123,5 +126,14 @@
   <footer>
     PROJEX © 2026 — فكرتك تتحول إلى مشروع
   </footer>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/PROJEX/service-worker.js")
+          .catch((error) => console.error("PROJEX service worker:", error));
+      });
+    }
+  </script>
 </body>
 </html>
