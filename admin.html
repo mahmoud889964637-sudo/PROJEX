@@ -47,6 +47,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .edit-panel label{font-weight:bold}
 .empty{padding:15px;text-align:center;color:#aebbd3}
 .subject-label{display:inline-block;background:#203b60;color:#65dfff;padding:4px 10px;border-radius:20px;font-size:12px;margin:5px 0}
+
 @media print{
  body{background:white!important;color:black!important}
  header,#loginSection,.no-print,.tabs{display:none!important}
@@ -137,11 +138,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <label>وصف المشروع</label>
     <textarea id="projectDescription" placeholder="اكتب وصف المشروع"></textarea>
 
-    <button type="submit">➕ إضافة المشروع</button>
+    <button id="addProjectBtn" type="submit">➕ إضافة المشروع</button>
    </form>
 
    <hr style="border-color:#344968">
-
    <h3>📚 المشروعات الحالية</h3>
    <div id="projectsList" class="small">جارٍ التحميل...</div>
   </section>
@@ -161,12 +161,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
    <hr style="border-color:#344968">
    <h3>الأسئلة الحالية</h3>
-   <div id="questionsList" class="small">جارٍ التحميل...</div>
+   <div id="questionsList" class="small"></div>
   </section>
 
   <section id="researchesTab" class="tabContent hidden">
    <h3>📝 متابعة الأبحاث</h3>
-   <div id="researchesList" class="small">جارٍ التحميل...</div>
+   <div id="researchesList" class="small"></div>
   </section>
 
   <section id="combineTab" class="tabContent hidden">
@@ -237,12 +237,14 @@ function extractResearchBody(content){
   .trim();
 }
 
+// التحقق من أن المستخدم مسجل كمدير
 async function checkAdmin(){
  const {data,error}=await db.rpc("is_admin");
  if(error) throw error;
  return data===true;
 }
 
+// تسجيل الدخول
 async function login(event){
  event.preventDefault();
 
@@ -273,6 +275,7 @@ async function login(event){
 
   $("loginSection").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
+
   await loadAll();
 
  }catch(error){
@@ -287,6 +290,7 @@ async function logout(){
  location.reload();
 }
 
+// تحميل بيانات لوحة الإدارة
 async function loadAll(){
  showMessage("dashboardMessage","جارٍ تحميل البيانات...");
 
@@ -422,82 +426,126 @@ function fillProjectSelects(){
   '<option value="">اختر المشروع</option>'+options;
 }
 
+// إضافة مشروع مع التحقق من المدير والجلسة
 async function addProject(event){
  event.preventDefault();
 
- const title=$("projectTitle").value.trim();
- const description=$("projectDescription").value.trim();
- const subject=$("projectSubject").value;
+ const button=$("addProjectBtn");
+ button.disabled=true;
 
- if(!title){
-  alert("اكتب اسم المشروع.");
-  return;
+ try{
+  const title=$("projectTitle").value.trim();
+  const description=$("projectDescription").value.trim();
+  const subject=$("projectSubject").value;
+
+  if(!title) throw new Error("اكتب اسم المشروع أولاً.");
+
+  if(!subjectNames[subject]){
+   throw new Error("اختر مادة صحيحة.");
+  }
+
+  // التأكد من وجود جلسة تسجيل دخول
+  const {data:userData,error:userError}=await db.auth.getUser();
+
+  if(userError) throw userError;
+
+  if(!userData.user){
+   throw new Error("انتهت جلسة الدخول. سجل دخولك مرة أخرى.");
+  }
+
+  // التحقق من صلاحية المدير من قاعدة البيانات
+  const admin=await checkAdmin();
+
+  if(!admin){
+   throw new Error("حسابك ليس لديه صلاحية إضافة المشاريع.");
+  }
+
+  // تنفيذ الإضافة
+  const {error}=await db.from("projects").insert({
+   title:title,
+   description:description,
+   subject:subject,
+   is_active:true
+  });
+
+  if(error) throw error;
+
+  $("projectForm").reset();
+
+  await loadAll();
+
+  alert("تمت إضافة المشروع بنجاح 🎉");
+
+ }catch(error){
+  console.error("Add Project Error:",error);
+
+  alert(
+   "تعذر إضافة المشروع:\n"+
+   error.message+
+   (error.code?"\nرمز الخطأ: "+error.code:"")
+  );
+
+ }finally{
+  button.disabled=false;
  }
-
- if(!subjectNames[subject]){
-  alert("اختر مادة صحيحة.");
-  return;
- }
-
- const {error}=await db.from("projects").insert({
-  title,
-  description,
-  subject,
-  is_active:true
- });
-
- if(error){
-  alert("تعذر إضافة المشروع: "+error.message);
-  return;
- }
-
- $("projectForm").reset();
- await loadAll();
- alert("تمت إضافة المشروع وتصنيفه بنجاح. 🎉");
 }
 
+// إضافة سؤال فرعي
 async function addQuestion(event){
  event.preventDefault();
 
- const project_id=$("questionProject").value;
- const question=$("questionText").value.trim();
+ try{
+  const project_id=$("questionProject").value;
+  const question=$("questionText").value.trim();
 
- if(!project_id||!question){
-  alert("اختر المشروع واكتب السؤال.");
-  return;
- }
+  if(!project_id||!question){
+   throw new Error("اختر المشروع واكتب السؤال.");
+  }
 
- const {error}=await db.from("sub_questions").insert({
-  project_id,
-  question
- });
+  const admin=await checkAdmin();
 
- if(error){
+  if(!admin) throw new Error("ليس لديك صلاحية الإدارة.");
+
+  const {error}=await db.from("sub_questions").insert({
+   project_id,
+   question
+  });
+
+  if(error) throw error;
+
+  $("questionForm").reset();
+  await loadAll();
+
+  alert("تمت إضافة السؤال بنجاح.");
+
+ }catch(error){
   alert("تعذر إضافة السؤال: "+error.message);
-  return;
  }
-
- $("questionForm").reset();
- await loadAll();
- alert("تمت إضافة السؤال بنجاح.");
 }
 
+// تفعيل وإيقاف المشروع
 async function toggleProject(id){
- const project=projectsCache.find(p=>String(p.id)===String(id));
- if(!project) return;
+ try{
+  const admin=await checkAdmin();
+  if(!admin) throw new Error("ليس لديك صلاحية الإدارة.");
 
- const {error}=await db.from("projects")
-  .update({is_active:!project.is_active})
-  .eq("id",id);
+  const project=projectsCache.find(p=>String(p.id)===String(id));
+  if(!project) return;
 
- if(error){
+  const {error}=await db.from("projects")
+   .update({is_active:!project.is_active})
+   .eq("id",id);
+
+  if(error) throw error;
+
+  await loadAll();
+
+ }catch(error){
   alert("تعذر تغيير حالة المشروع: "+error.message);
-  return;
  }
-
- await loadAll();
 }
 
+// تجميع المشروع
 function combineProject(){
  const projectId=$("combineProject").value;
  const result=$("combinedResult");
@@ -526,12 +574,14 @@ function combineProject(){
  }
 
  const heading=document.createElement("div");
+
  heading.className="combined-heading";
  heading.innerHTML=`
   <h2>${escapeHTML(project.title)}</h2>
   <p>${escapeHTML(project.description||"")}</p>
   <hr>
  `;
+
  result.appendChild(heading);
 
  questions.forEach((question,index)=>{
@@ -548,7 +598,7 @@ function combineProject(){
 
   card.innerHTML=`
    <h4>السؤال ${index+1}</h4>
-   <p class="question-text">${escapeHTML(question.question)}</p>
+   <p>${escapeHTML(question.question)}</p>
 
    <div class="name-display">
     اسم الطالب:
@@ -645,9 +695,11 @@ $("projectsList").addEventListener("click",event=>{
  if(button) toggleProject(button.dataset.toggleProject);
 });
 
+// استعادة جلسة المدير
 async function restoreSession(){
  try{
   const {data,error}=await db.auth.getSession();
+
   if(error) throw error;
 
   if(data.session){
@@ -661,6 +713,7 @@ async function restoreSession(){
     await db.auth.signOut();
    }
   }
+
  }catch(error){
   showMessage("loginMessage","تعذر التحقق من الجلسة: "+error.message,"#ff7777");
  }
