@@ -122,7 +122,10 @@ form.addEventListener("submit", async e => {
 
   if(data.session){
    message.style.color = "#7ee0a1";
-   message.textContent = "تم إنشاء حسابك بنجاح. يمكنك تسجيل الدخول.";
+   message.textContent = "تم إنشاء حسابك بنجاح. جاري فتح المشروعات...";
+   setTimeout(() => {
+    location.href = "projects.html";
+   }, 1500);
   }else{
    message.style.color = "#7ee0a1";
    message.textContent =
