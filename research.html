@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -18,6 +17,7 @@ p{color:#bdcbe0}
 button{background:#287fe5;color:white;border:0;padding:11px 20px;border-radius:9px;cursor:pointer;font-size:14px}
 a{color:#72b8ff;text-decoration:none}
 #message{text-align:center;padding:20px}
+.notice{background:#342817;border:1px solid #80602d;color:#ffe0a3;border-radius:12px;padding:14px;margin:16px 0}
 </style>
 </head>
 <body>
@@ -28,55 +28,95 @@ a{color:#72b8ff;text-decoration:none}
 
 <main>
   <h1>الأسئلة الفرعية 📚</h1>
-  <h3 id="projectTitle">جاري تحميل المشروع...</h3>
-  <p>اختر السؤال الذي تعمل عليه:</p>
+  <h3 id="projectTitle">جاري التحقق من صلاحية الدخول...</h3>
+  <p id="accessMessage">جاري التحقق من المشروع والاشتراك...</p>
   <div id="questions">
-    <p id="message">جاري تحميل الأسئلة...</p>
+    <p id="message">يرجى الانتظار...</p>
   </div>
 </main>
 
 <script>
 const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
-
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const params = new URLSearchParams(location.search);
 const projectId = params.get("project_id");
 
+function showMessage(message, isError = false) {
+  const container = document.getElementById("questions");
+  container.innerHTML = "";
+  const p = document.createElement("p");
+  p.id = "message";
+  p.textContent = message;
+  if (isError) p.style.color = "#ffb4b4";
+  container.appendChild(p);
+}
+
 async function loadQuestions() {
   const container = document.getElementById("questions");
   const title = document.getElementById("projectTitle");
+  const accessMessage = document.getElementById("accessMessage");
 
   try {
-    const { data: sessionData, error: sessionError } =
-      await db.auth.getSession();
-
+    const { data: sessionData, error: sessionError } = await db.auth.getSession();
     if (sessionError) throw sessionError;
 
-    if (!sessionData.session) {
-      location.href = "login.html";
+    const user = sessionData.session?.user;
+    if (!user) {
+      location.replace("login.html");
       return;
     }
 
     if (!projectId) {
       title.textContent = "لم يتم اختيار مشروع";
-      container.innerHTML =
-        '<p id="message">ارجع إلى صفحة المشروعات واختر مشروعًا أولاً.</p>';
+      accessMessage.textContent = "";
+      showMessage("ارجع إلى صفحة المشروعات واختر مشروعًا أولاً.", true);
       return;
     }
 
+    // نقرأ حالة المشروع أولاً، ولا نعرض الأسئلة قبل اكتمال فحص الصلاحية.
     const { data: project, error: projectError } = await db
       .from("projects")
-      .select("id,title")
+      .select("id,title,is_free,is_active")
       .eq("id", projectId)
       .eq("is_active", true)
-      .single();
+      .maybeSingle();
 
     if (projectError) throw projectError;
 
+    if (!project) {
+      title.textContent = "المشروع غير متاح";
+      accessMessage.textContent = "";
+      showMessage("هذا المشروع غير موجود أو تم إيقافه.", true);
+      return;
+    }
+
     title.textContent = "المشروع: " + project.title;
 
+    // المشاريع المجانية متاحة لكل مستخدم مسجل.
+    if (project.is_free !== true) {
+      const { data: entitlement, error: entitlementError } = await db
+        .from("user_entitlements")
+        .select("access_until")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (entitlementError) throw entitlementError;
+
+      const accessUntil = entitlement?.access_until
+        ? new Date(entitlement.access_until).getTime()
+        : 0;
+
+      if (!accessUntil || accessUntil <= Date.now()) {
+        title.textContent = "الاشتراك مطلوب";
+        accessMessage.textContent = "هذا المشروع مدفوع ويحتاج إلى اشتراك ساري.";
+        showMessage("ليس لديك اشتراك ساري لهذا المشروع. ارجع إلى صفحة المشروعات للاطلاع على خيارات الاشتراك.", true);
+        return;
+      }
+    }
+
+    accessMessage.textContent = "تم التحقق من صلاحية الوصول.";
     const { data, error } = await db
       .from("sub_questions")
       .select("id,question")
@@ -88,8 +128,7 @@ async function loadQuestions() {
     container.innerHTML = "";
 
     if (!data || data.length === 0) {
-      container.innerHTML =
-        '<p id="message">لا توجد أسئلة فرعية لهذا المشروع حاليًا.</p>';
+      showMessage("لا توجد أسئلة فرعية لهذا المشروع حاليًا.");
       return;
     }
 
@@ -105,13 +144,10 @@ async function loadQuestions() {
 
       const button = document.createElement("button");
       button.textContent = "اختيار هذا السؤال";
-
       button.onclick = () => {
         location.href =
-          "write.html?question_id=" +
-          encodeURIComponent(item.id) +
-          "&project_id=" +
-          encodeURIComponent(projectId);
+          "write.html?question_id=" + encodeURIComponent(item.id) +
+          "&project_id=" + encodeURIComponent(projectId);
       };
 
       card.append(heading, description, button);
@@ -119,10 +155,15 @@ async function loadQuestions() {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("PROJEX research page error:", error);
     title.textContent = "تعذر تحميل المشروع";
-    container.innerHTML =
-      '<p id="message">حدث خطأ أثناء تحميل البيانات. حاول مرة أخرى.</p>';
+    accessMessage.textContent = "";
+    showMessage(
+      error?.message
+        ? "حدث خطأ أثناء التحقق أو تحميل الأسئلة: " + error.message
+        : "حدث خطأ أثناء تحميل البيانات. حاول مرة أخرى.",
+      true
+    );
   }
 }
 
