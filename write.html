@@ -16,36 +16,47 @@ main{max-width:850px;margin:30px auto;padding:20px}
 label{display:block;margin:15px 0 7px}
 input,textarea{width:100%;padding:13px;border-radius:9px;border:1px solid #344968;background:#0b1225;color:white;font-family:Tahoma;font-size:15px}
 textarea{min-height:180px;resize:vertical}
-button{background:#287fe5;color:white;border:0;padding:12px 22px;border-radius:9px;cursor:pointer;font-size:15px;margin-top:15px}
+button{background:#287fe5;color:white;border:0;padding:12px 22px;border-radius:9px;cursor:pointer;font-size:15px;margin:8px 0}
 button:disabled{opacity:.6;cursor:not-allowed}
 a{color:#72b8ff;text-decoration:none}
 .note{color:#aebbd3;font-size:13px}
+#message{white-space:pre-wrap}
 </style>
 </head>
 <body>
+
 <header>
   <div class="logo">PROJEX.</div>
-  <a id="backLink" href="projects.html">العودة للمشروعات</a>
+  <a id="backLink" href="projects.html">العودة للأسئلة</a>
 </header>
 
 <main>
-  <h1>إعداد البحث</h1>
-  <p class="note">اكتب بيانات بحثك واحتفظ بمسودتك لمراجعتها.</p>
+  <h1>إنشاء البحث البحثي</h1>
+  <p class="note">دع الذكاء الاصطناعي يساعدك في إعداد مسودة بحثك، ثم راجعها بنفسك.</p>
 
   <section class="card">
+
     <label for="question">السؤال الفرعي</label>
     <textarea id="question" readonly>جاري تحميل السؤال...</textarea>
 
+    <button id="generateButton" onclick="generateResearch()">
+      إنشاء البحث بالذكاء الاصطناعي
+    </button>
+
     <label for="title">عنوان البحث</label>
-    <input id="title" placeholder="اكتب عنوان البحث">
+    <input id="title" placeholder="سيتم إنشاء العنوان تلقائيًا">
 
     <label for="content">محتوى البحث</label>
-    <textarea id="content" placeholder="اكتب محتوى البحث هنا..."></textarea>
+    <textarea id="content" placeholder="سيظهر البحث هنا بعد إنشائه..."></textarea>
 
-    <p class="note">يمكنك مراجعة المحتوى وإضافة ملاحظاتك ومصادرك قبل تسليم البحث.</p>
+    <p class="note">
+      راجع المعلومات والمصادر، وعدّل المسودة قبل اعتمادها.
+    </p>
 
     <button id="saveButton" onclick="saveDraft()">حفظ المسودة</button>
+
     <p id="message" class="note"></p>
+
   </section>
 </main>
 
@@ -53,18 +64,25 @@ a{color:#72b8ff;text-decoration:none}
 const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 const params = new URLSearchParams(location.search);
 const questionId = params.get("question_id");
 const projectId = params.get("project_id");
 
 const questionBox = document.getElementById("question");
+const titleBox = document.getElementById("title");
+const contentBox = document.getElementById("content");
 const message = document.getElementById("message");
 const saveButton = document.getElementById("saveButton");
+const generateButton = document.getElementById("generateButton");
 
 let currentUser = null;
 let currentQuestion = null;
+let currentProjectTitle = "";
 
 if(projectId){
   document.getElementById("backLink").href =
@@ -87,8 +105,8 @@ async function loadPage(){
 
     if(!questionId){
       questionBox.value = "لم يتم اختيار سؤال فرعي";
-      message.textContent =
-        "ارجع إلى صفحة الأسئلة واختر سؤالًا فرعيًا أولاً.";
+      message.textContent = "ارجع إلى صفحة الأسئلة واختر سؤالًا أولاً.";
+      generateButton.disabled = true;
       saveButton.disabled = true;
       return;
     }
@@ -104,17 +122,85 @@ async function loadPage(){
     currentQuestion = data;
     questionBox.value = data.question;
 
+    const {data:project,error:projectError} = await db
+      .from("projects")
+      .select("title")
+      .eq("id",data.project_id)
+      .maybeSingle();
+
+    if(!projectError && project){
+      currentProjectTitle = project.title;
+    }
+
   }catch(error){
     console.error(error);
     questionBox.value = "تعذر تحميل السؤال";
     message.textContent = "حدث خطأ: " + error.message;
+    generateButton.disabled = true;
     saveButton.disabled = true;
   }
 }
 
+async function generateResearch(){
+  if(!currentUser || !currentQuestion){
+    message.textContent = "انتظر حتى يتم تحميل بيانات السؤال والطالب.";
+    return;
+  }
+
+  generateButton.disabled = true;
+  saveButton.disabled = true;
+  generateButton.textContent = "جاري إنشاء البحث...";
+  message.textContent = "يرجى الانتظار، قد يستغرق إنشاء البحث بعض الوقت.";
+
+  try{
+    const {data,error} = await db.functions.invoke(
+      "smooth-responder",
+      {
+        body:{
+          question:currentQuestion.question,
+          projectTitle:currentProjectTitle
+        }
+      }
+    );
+
+    if(error) throw error;
+
+    if(!data || !data.research){
+      throw new Error(data?.error || "لم يصل البحث من خدمة الذكاء الاصطناعي.");
+    }
+
+    let research = data.research.trim();
+
+    const titleMatch = research.match(
+      /^عنوان البحث\s*[:：]\s*(.+)$/m
+    );
+
+    if(titleMatch){
+      titleBox.value = titleMatch[1].trim();
+      research = research.replace(titleMatch[0],"").trim();
+    }else{
+      titleBox.value = "بحث حول " + currentQuestion.question;
+    }
+
+    contentBox.value = research;
+
+    message.textContent =
+      "تم إنشاء مسودة البحث. راجع العنوان والمحتوى ثم اضغط حفظ المسودة.";
+
+  }catch(error){
+    console.error(error);
+    message.textContent =
+      "تعذر إنشاء البحث: " + (error.message || "حدث خطأ غير معروف");
+  }finally{
+    generateButton.disabled = false;
+    saveButton.disabled = false;
+    generateButton.textContent = "إنشاء البحث بالذكاء الاصطناعي";
+  }
+}
+
 async function saveDraft(){
-  const title = document.getElementById("title").value.trim();
-  const content = document.getElementById("content").value.trim();
+  const title = titleBox.value.trim();
+  const content = contentBox.value.trim();
 
   if(!currentUser || !currentQuestion){
     message.textContent = "لم يتم تحميل بيانات الطالب والسؤال.";
@@ -122,7 +208,7 @@ async function saveDraft(){
   }
 
   if(!title || !content){
-    message.textContent = "اكتب عنوان البحث ومحتواه أولاً.";
+    message.textContent = "أنشئ البحث أو اكتب العنوان والمحتوى أولاً.";
     return;
   }
 
@@ -130,7 +216,8 @@ async function saveDraft(){
   message.textContent = "جاري حفظ المسودة...";
 
   try{
-    const savedContent = "عنوان البحث: " + title +
+    const savedContent =
+      "عنوان البحث: " + title +
       "\n\nالسؤال الفرعي: " + currentQuestion.question +
       "\n\n" + content;
 
@@ -155,6 +242,7 @@ async function saveDraft(){
         .eq("id",existing[0].id);
 
       if(updateError) throw updateError;
+
     }else{
       const {error:insertError} = await db
         .from("researches")
@@ -168,7 +256,7 @@ async function saveDraft(){
       if(insertError) throw insertError;
     }
 
-    message.textContent = "تم حفظ المسودة بنجاح على حسابك.";
+    message.textContent = "تم حفظ المسودة بنجاح في حسابك.";
 
   }catch(error){
     console.error(error);
@@ -180,5 +268,6 @@ async function saveDraft(){
 
 loadPage();
 </script>
+
 </body>
 </html>
