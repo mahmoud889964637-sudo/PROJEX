@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دخول الإدارة | PROJEX</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1225;color:white;
+ font-family:Tahoma,Arial;min-height:100vh;
+ display:flex;align-items:center;justify-content:center;
+ padding:20px
+}
+.box{
+ width:100%;max-width:420px;background:#141f38;
+ border:1px solid #283957;border-radius:18px;
+ padding:30px
+}
+.logo{text-align:center;font-size:32px;font-weight:bold;color:#55a8ff}
+h2{text-align:center;margin-top:8px}
+p{text-align:center;color:#aebbd3}
+label{display:block;margin:18px 0 7px}
+input{
+ width:100%;padding:14px;border-radius:9px;
+ border:1px solid #344968;background:#0b1225;
+ color:white;font-size:16px
+}
+button{
+ width:100%;margin-top:22px;padding:14px;
+ background:#287fe5;color:white;border:0;
+ border-radius:9px;font-size:16px;cursor:pointer
+}
+.note{font-size:12px;color:#91a4c2}
+#message{color:#ffb6b6;font-size:14px}
+</style>
+</head>
+<body>
+<div class="box">
+ <div class="logo">PROJEX.</div>
+ <h2>بوابة الإدارة</h2>
+ <p>تسجيل دخول المسؤول</p>
+
+ <form id="adminForm">
+  <label>رقم الموبايل</label>
+  <input id="phone" type="tel" value="01103886188"
+   readonly required>
+
+  <label>كلمة المرور</label>
+  <input id="password" type="password"
+   placeholder="أدخل كلمة المرور" required>
+
+  <button type="submit">دخول الإدارة</button>
+  <p id="message"></p>
+ </form>
+
+ <p class="note">هذه البوابة مخصصة لمسؤول المنصة فقط.</p>
+</div>
+
+<script>
+document.getElementById("adminForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ document.getElementById("message").textContent =
+ "سيتم تفعيل تسجيل الدخول بعد ربط نظام المصادقة الآمن.";
+});
+</script>
+</body>
+</html>
