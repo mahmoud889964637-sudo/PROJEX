@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لوحة إدارة PROJEX</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1225;color:#fff;font-family:Tahoma,Arial;line-height:1.8}
@@ -45,6 +46,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .edit-panel{background:#172641;border:1px dashed #55a8ff;padding:12px;border-radius:9px;margin-top:12px}
 .edit-panel label{font-weight:bold}
 .empty{padding:15px;text-align:center;color:#aebbd3}
+.subject-label{display:inline-block;background:#203b60;color:#65dfff;padding:4px 10px;border-radius:20px;font-size:12px;margin:5px 0}
 @media print{
  body{background:white!important;color:black!important}
  header,#loginSection,.no-print,.tabs{display:none!important}
@@ -64,11 +66,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
 }
 </style>
 </head>
+
 <body>
 
 <header>
- <h2>PROJEX | لوحة الإدارة</h2>
- <p>إدارة الطلاب والمشروعات والأسئلة والأبحاث</p>
+ <h2>🚀 PROJEX | لوحة الإدارة</h2>
+ <p>إدارة الطلاب والمواد والمشروعات والأسئلة والأبحاث</p>
 </header>
 
 <main class="container">
@@ -87,76 +90,97 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <section id="dashboard" class="hidden">
 
  <div class="box">
-  <h3>مرحباً بك في لوحة الإدارة</h3>
+  <h3>مرحباً بك في لوحة الإدارة 👋</h3>
   <p class="small">لوحة التحكم الخاصة بموقع PROJEX</p>
-  <button class="danger" id="logoutBtn">تسجيل الخروج</button>
-  <button class="secondary" id="refreshBtn">تحديث البيانات</button>
+  <button class="danger" id="logoutBtn">🚪 تسجيل الخروج</button>
+  <button class="secondary" id="refreshBtn">🔄 تحديث البيانات</button>
   <p id="dashboardMessage" class="message"></p>
  </div>
 
  <div class="stats">
-  <div class="stat">عدد الطلاب<strong id="studentsCount">0</strong></div>
-  <div class="stat">عدد المشروعات<strong id="projectsCount">0</strong></div>
-  <div class="stat">عدد الأبحاث<strong id="researchCount">0</strong></div>
+  <div class="stat">👨‍🎓 عدد الطلاب<strong id="studentsCount">0</strong></div>
+  <div class="stat">📚 عدد المشروعات<strong id="projectsCount">0</strong></div>
+  <div class="stat">📝 عدد الأبحاث<strong id="researchCount">0</strong></div>
  </div>
 
  <div class="box" style="margin-top:16px">
 
   <div class="tabs no-print">
-   <button data-tab="students">الطلاب</button>
-   <button data-tab="projects">المشروعات</button>
-   <button data-tab="questions">الأسئلة</button>
-   <button data-tab="researches">الأبحاث</button>
-   <button data-tab="combine">تجميع المشاريع</button>
+   <button data-tab="students">👨‍🎓 الطلاب</button>
+   <button data-tab="projects">📚 المشروعات</button>
+   <button data-tab="questions">❓ الأسئلة</button>
+   <button data-tab="researches">📝 الأبحاث</button>
+   <button data-tab="combine">📑 تجميع المشاريع</button>
   </div>
 
   <section id="studentsTab" class="tabContent">
-   <h3>إدارة الطلاب</h3>
+   <h3>👨‍🎓 إدارة الطلاب</h3>
    <div id="studentsList" class="small">جارٍ تحميل الطلاب...</div>
   </section>
 
   <section id="projectsTab" class="tabContent hidden">
-   <h3>إضافة مشروع جديد</h3>
+   <h3>➕ إضافة مشروع جديد</h3>
+
    <form id="projectForm">
+
+    <label>📚 اختر المادة التابعة للمشروع</label>
+    <select id="projectSubject" required>
+     <option value="programming">💻 البرمجة والتكنولوجيا</option>
+     <option value="arabic">📖 اللغة العربية</option>
+     <option value="history">🏛️ التاريخ</option>
+     <option value="english">🌍 اللغة الإنجليزية</option>
+    </select>
+
     <label>اسم المشروع</label>
-    <input id="projectTitle" required placeholder="اسم المشروع">
+    <input id="projectTitle" required placeholder="اكتب اسم المشروع">
+
     <label>وصف المشروع</label>
-    <textarea id="projectDescription" placeholder="وصف المشروع"></textarea>
-    <button type="submit">إضافة المشروع</button>
+    <textarea id="projectDescription" placeholder="اكتب وصف المشروع"></textarea>
+
+    <button type="submit">➕ إضافة المشروع</button>
    </form>
+
    <hr style="border-color:#344968">
-   <h3>المشروعات الحالية</h3>
+
+   <h3>📚 المشروعات الحالية</h3>
    <div id="projectsList" class="small">جارٍ التحميل...</div>
   </section>
 
   <section id="questionsTab" class="tabContent hidden">
-   <h3>إضافة سؤال فرعي</h3>
+   <h3>❓ إضافة سؤال فرعي</h3>
+
    <form id="questionForm">
     <label>اختر المشروع</label>
     <select id="questionProject" required></select>
+
     <label>السؤال الفرعي</label>
     <textarea id="questionText" required placeholder="اكتب السؤال هنا"></textarea>
-    <button type="submit">إضافة السؤال</button>
+
+    <button type="submit">➕ إضافة السؤال</button>
    </form>
+
    <hr style="border-color:#344968">
    <h3>الأسئلة الحالية</h3>
    <div id="questionsList" class="small">جارٍ التحميل...</div>
   </section>
 
   <section id="researchesTab" class="tabContent hidden">
-   <h3>متابعة الأبحاث</h3>
+   <h3>📝 متابعة الأبحاث</h3>
    <div id="researchesList" class="small">جارٍ التحميل...</div>
   </section>
 
   <section id="combineTab" class="tabContent hidden">
-   <h3>تجميع المشروع بالكامل</h3>
+   <h3>📑 تجميع المشروع بالكامل</h3>
    <p class="small">اختر المشروع لعرض أبحاث أسئلته وتجميعها في مستند واحد.</p>
+
    <label>اختر المشروع</label>
    <select id="combineProject">
     <option value="">اختر المشروع</option>
    </select>
-   <button id="combineButton" type="button">عرض المشروع كاملًا</button>
-   <button id="printButton" type="button" class="secondary">طباعة / حفظ PDF</button>
+
+   <button id="combineButton" type="button">📚 عرض المشروع كاملًا</button>
+   <button id="printButton" type="button" class="secondary">🖨️ طباعة / حفظ PDF</button>
+
    <div id="combinedResult"></div>
   </section>
 
@@ -169,7 +193,7 @@ const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
 const ADMIN_EMAIL = "mahmoud889964637@gmail.com";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let studentsCache = [];
 let projectsCache = [];
@@ -178,28 +202,35 @@ let researchesCache = [];
 
 const $ = id => document.getElementById(id);
 
+const subjectNames = {
+ programming:"💻 البرمجة والتكنولوجيا",
+ arabic:"📖 اللغة العربية",
+ history:"🏛️ التاريخ",
+ english:"🌍 اللغة الإنجليزية"
+};
+
 function escapeHTML(value){
- return String(value ?? "").replace(/[&<>"']/g, char => ({
+ return String(value ?? "").replace(/[&<>"']/g,char=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  })[char]);
 }
 
 function showMessage(id,text,color="#ffcc66"){
- $(id).textContent = text;
- $(id).style.color = color;
+ $(id).textContent=text;
+ $(id).style.color=color;
 }
 
 function getStudentName(research){
- const content = String(research.content || "");
- const match = content.match(/اسم الطالب\s*[:：]\s*([^\n\r]+)/);
+ const content=String(research.content||"");
+ const match=content.match(/اسم الطالب\s*[:：]\s*([^\n\r]+)/);
  if(match) return match[1].trim();
 
- const student = studentsCache.find(s => s.id === research.student_id);
- return student?.full_name || "اسم الطالب غير متوفر";
+ const student=studentsCache.find(s=>s.id===research.student_id);
+ return student?.full_name||"اسم الطالب غير متوفر";
 }
 
 function extractResearchBody(content){
- return String(content || "")
+ return String(content||"")
   .replace(/^\s*اسم الطالب\s*[:：].*(?:\r?\n|$)/gmi,"")
   .replace(/^\s*عنوان البحث\s*[:：].*(?:\r?\n|$)/gmi,"")
   .replace(/^\s*السؤال الفرعي\s*[:：].*(?:\r?\n|$)/gmi,"")
@@ -207,32 +238,33 @@ function extractResearchBody(content){
 }
 
 async function checkAdmin(){
- const {data,error} = await db.rpc("is_admin");
+ const {data,error}=await db.rpc("is_admin");
  if(error) throw error;
- return data === true;
+ return data===true;
 }
 
 async function login(event){
  event.preventDefault();
- const password = $("password").value.trim();
+
+ const password=$("password").value.trim();
 
  if(!password){
   showMessage("loginMessage","اكتب كلمة المرور أولاً.","#ff7777");
   return;
  }
 
- $("loginBtn").disabled = true;
+ $("loginBtn").disabled=true;
  showMessage("loginMessage","جارٍ تسجيل الدخول...");
 
  try{
-  const {data,error} = await db.auth.signInWithPassword({
+  const {error}=await db.auth.signInWithPassword({
    email:ADMIN_EMAIL,
    password
   });
 
   if(error) throw error;
 
-  const admin = await checkAdmin();
+  const admin=await checkAdmin();
 
   if(!admin){
    await db.auth.signOut();
@@ -242,10 +274,11 @@ async function login(event){
   $("loginSection").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   await loadAll();
+
  }catch(error){
-  showMessage("loginMessage",error.message || "تعذر تسجيل الدخول.","#ff7777");
+  showMessage("loginMessage",error.message||"تعذر تسجيل الدخول.","#ff7777");
  }finally{
-  $("loginBtn").disabled = false;
+  $("loginBtn").disabled=false;
  }
 }
 
@@ -258,7 +291,7 @@ async function loadAll(){
  showMessage("dashboardMessage","جارٍ تحميل البيانات...");
 
  try{
-  const results = await Promise.all([
+  const results=await Promise.all([
    db.from("profiles").select("*").order("created_at",{ascending:false}),
    db.from("projects").select("*").order("created_at",{ascending:false}),
    db.from("sub_questions").select("*").order("created_at",{ascending:true}),
@@ -269,14 +302,14 @@ async function loadAll(){
    if(result.error) throw result.error;
   }
 
-  studentsCache = results[0].data || [];
-  projectsCache = results[1].data || [];
-  questionsCache = results[2].data || [];
-  researchesCache = results[3].data || [];
+  studentsCache=results[0].data||[];
+  projectsCache=results[1].data||[];
+  questionsCache=results[2].data||[];
+  researchesCache=results[3].data||[];
 
-  $("studentsCount").textContent = studentsCache.length;
-  $("projectsCount").textContent = projectsCache.length;
-  $("researchCount").textContent = researchesCache.length;
+  $("studentsCount").textContent=studentsCache.length;
+  $("projectsCount").textContent=projectsCache.length;
+  $("researchCount").textContent=researchesCache.length;
 
   renderStudents();
   renderProjects();
@@ -285,61 +318,67 @@ async function loadAll(){
   fillProjectSelects();
 
   showMessage("dashboardMessage","تم تحديث البيانات بنجاح.","#7ee0a1");
+
  }catch(error){
   showMessage("dashboardMessage","حدث خطأ أثناء تحميل البيانات: "+error.message,"#ff7777");
  }
 }
 
 function renderStudents(){
- const container = $("studentsList");
+ const container=$("studentsList");
 
  if(!studentsCache.length){
-  container.innerHTML = '<div class="empty">لا يوجد طلاب حتى الآن.</div>';
+  container.innerHTML='<div class="empty">لا يوجد طلاب حتى الآن.</div>';
   return;
  }
 
- container.innerHTML = studentsCache.map(student => `
+ container.innerHTML=studentsCache.map(student=>`
   <div class="item">
-   <strong>${escapeHTML(student.full_name || "بدون اسم")}</strong>
+   <strong>${escapeHTML(student.full_name||"بدون اسم")}</strong>
    <div class="small">رقم الحساب: ${escapeHTML(student.id)}</div>
   </div>
  `).join("");
 }
 
 function renderProjects(){
- const container = $("projectsList");
+ const container=$("projectsList");
 
  if(!projectsCache.length){
-  container.innerHTML = '<div class="empty">لا توجد مشروعات.</div>';
+  container.innerHTML='<div class="empty">لا توجد مشروعات.</div>';
   return;
  }
 
- container.innerHTML = projectsCache.map(project => `
-  <div class="item">
-   <strong>${escapeHTML(project.title)}</strong>
-   <p>${escapeHTML(project.description || "لا يوجد وصف")}</p>
-   <p class="small">الحالة: ${project.is_active ? "نشط" : "غير نشط"}</p>
-   <button class="secondary" data-toggle-project="${escapeHTML(project.id)}">
-    ${project.is_active ? "إيقاف المشروع" : "تفعيل المشروع"}
-   </button>
-  </div>
- `).join("");
-}
-
-function renderQuestions(){
- const container = $("questionsList");
-
- if(!questionsCache.length){
-  container.innerHTML = '<div class="empty">لا توجد أسئلة فرعية.</div>';
-  return;
- }
-
- container.innerHTML = questionsCache.map(question => {
-  const project = projectsCache.find(p => p.id === question.project_id);
+ container.innerHTML=projectsCache.map(project=>{
+  const subject=subjectNames[project.subject]||"📚 غير مصنف";
 
   return `
    <div class="item">
-    <strong>${escapeHTML(project?.title || "مشروع غير معروف")}</strong>
+    <strong>${escapeHTML(project.title)}</strong>
+    <div class="subject-label">${escapeHTML(subject)}</div>
+    <p>${escapeHTML(project.description||"لا يوجد وصف")}</p>
+    <p class="small">الحالة: ${project.is_active?"نشط":"غير نشط"}</p>
+    <button class="secondary" data-toggle-project="${escapeHTML(project.id)}">
+     ${project.is_active?"⏸️ إيقاف المشروع":"▶️ تفعيل المشروع"}
+    </button>
+   </div>
+  `;
+ }).join("");
+}
+
+function renderQuestions(){
+ const container=$("questionsList");
+
+ if(!questionsCache.length){
+  container.innerHTML='<div class="empty">لا توجد أسئلة فرعية.</div>';
+  return;
+ }
+
+ container.innerHTML=questionsCache.map(question=>{
+  const project=projectsCache.find(p=>p.id===question.project_id);
+
+  return `
+   <div class="item">
+    <strong>${escapeHTML(project?.title||"مشروع غير معروف")}</strong>
     <p>${escapeHTML(question.question)}</p>
    </div>
   `;
@@ -347,51 +386,63 @@ function renderQuestions(){
 }
 
 function renderResearches(){
- const container = $("researchesList");
+ const container=$("researchesList");
 
  if(!researchesCache.length){
-  container.innerHTML = '<div class="empty">لا توجد أبحاث حتى الآن.</div>';
+  container.innerHTML='<div class="empty">لا توجد أبحاث حتى الآن.</div>';
   return;
  }
 
- container.innerHTML = researchesCache.map(research => {
-  const question = questionsCache.find(q => q.id === research.sub_question_id);
-  const project = question ? projectsCache.find(p => p.id === question.project_id) : null;
+ container.innerHTML=researchesCache.map(research=>{
+  const question=questionsCache.find(q=>q.id===research.sub_question_id);
+  const project=question?projectsCache.find(p=>p.id===question.project_id):null;
 
   return `
    <div class="item">
     <strong>الطالب: ${escapeHTML(getStudentName(research))}</strong>
-    <p>المشروع: ${escapeHTML(project?.title || "غير معروف")}</p>
-    <p>السؤال: ${escapeHTML(question?.question || "غير معروف")}</p>
-    <p class="small">الحالة: ${escapeHTML(research.status || "غير محدد")}</p>
+    <p>المشروع: ${escapeHTML(project?.title||"غير معروف")}</p>
+    <p>السؤال: ${escapeHTML(question?.question||"غير معروف")}</p>
+    <p class="small">الحالة: ${escapeHTML(research.status||"غير محدد")}</p>
    </div>
   `;
  }).join("");
 }
 
 function fillProjectSelects(){
- const options = projectsCache.map(project =>
-  `<option value="${escapeHTML(project.id)}">${escapeHTML(project.title)}</option>`
- ).join("");
+ const options=projectsCache.map(project=>{
+  const subject=subjectNames[project.subject]||"غير مصنف";
 
- $("questionProject").innerHTML =
+  return `<option value="${escapeHTML(project.id)}">${escapeHTML(subject)} — ${escapeHTML(project.title)}</option>`;
+ }).join("");
+
+ $("questionProject").innerHTML=
   '<option value="">اختر المشروع</option>'+options;
 
- $("combineProject").innerHTML =
+ $("combineProject").innerHTML=
   '<option value="">اختر المشروع</option>'+options;
 }
 
 async function addProject(event){
  event.preventDefault();
 
- const title = $("projectTitle").value.trim();
- const description = $("projectDescription").value.trim();
+ const title=$("projectTitle").value.trim();
+ const description=$("projectDescription").value.trim();
+ const subject=$("projectSubject").value;
 
- if(!title) return;
+ if(!title){
+  alert("اكتب اسم المشروع.");
+  return;
+ }
 
- const {error} = await db.from("projects").insert({
+ if(!subjectNames[subject]){
+  alert("اختر مادة صحيحة.");
+  return;
+ }
+
+ const {error}=await db.from("projects").insert({
   title,
   description,
+  subject,
   is_active:true
  });
 
@@ -402,21 +453,21 @@ async function addProject(event){
 
  $("projectForm").reset();
  await loadAll();
- alert("تمت إضافة المشروع بنجاح.");
+ alert("تمت إضافة المشروع وتصنيفه بنجاح. 🎉");
 }
 
 async function addQuestion(event){
  event.preventDefault();
 
- const project_id = $("questionProject").value;
- const question = $("questionText").value.trim();
+ const project_id=$("questionProject").value;
+ const question=$("questionText").value.trim();
 
- if(!project_id || !question){
+ if(!project_id||!question){
   alert("اختر المشروع واكتب السؤال.");
   return;
  }
 
- const {error} = await db.from("sub_questions").insert({
+ const {error}=await db.from("sub_questions").insert({
   project_id,
   question
  });
@@ -432,10 +483,10 @@ async function addQuestion(event){
 }
 
 async function toggleProject(id){
- const project = projectsCache.find(p => String(p.id) === String(id));
+ const project=projectsCache.find(p=>String(p.id)===String(id));
  if(!project) return;
 
- const {error} = await db.from("projects")
+ const {error}=await db.from("projects")
   .update({is_active:!project.is_active})
   .eq("id",id);
 
@@ -448,53 +499,54 @@ async function toggleProject(id){
 }
 
 function combineProject(){
- const projectId = $("combineProject").value;
- const result = $("combinedResult");
+ const projectId=$("combineProject").value;
+ const result=$("combinedResult");
 
- result.innerHTML = "";
+ result.innerHTML="";
 
  if(!projectId){
-  result.innerHTML = '<div class="empty">اختر مشروعًا أولاً.</div>';
+  result.innerHTML='<div class="empty">اختر مشروعًا أولاً.</div>';
   return;
  }
 
- const project = projectsCache.find(p => String(p.id) === String(projectId));
+ const project=projectsCache.find(p=>String(p.id)===String(projectId));
+
  if(!project){
-  result.innerHTML = '<div class="empty">المشروع غير موجود.</div>';
+  result.innerHTML='<div class="empty">المشروع غير موجود.</div>';
   return;
  }
 
- const questions = questionsCache.filter(q =>
-  String(q.project_id) === String(projectId)
+ const questions=questionsCache.filter(q=>
+  String(q.project_id)===String(projectId)
  );
 
  if(!questions.length){
-  result.innerHTML = '<div class="empty">لا توجد أسئلة فرعية لهذا المشروع.</div>';
+  result.innerHTML='<div class="empty">لا توجد أسئلة فرعية لهذا المشروع.</div>';
   return;
  }
 
- const heading = document.createElement("div");
- heading.className = "combined-heading";
- heading.innerHTML = `
+ const heading=document.createElement("div");
+ heading.className="combined-heading";
+ heading.innerHTML=`
   <h2>${escapeHTML(project.title)}</h2>
-  <p>${escapeHTML(project.description || "")}</p>
+  <p>${escapeHTML(project.description||"")}</p>
   <hr>
  `;
  result.appendChild(heading);
 
- questions.forEach((question,index) => {
-  const matches = researchesCache.filter(r =>
-   String(r.sub_question_id) === String(question.id)
+ questions.forEach((question,index)=>{
+  const matches=researchesCache.filter(r=>
+   String(r.sub_question_id)===String(question.id)
   );
 
-  const latest = matches[0] || null;
-  const studentName = latest ? getStudentName(latest) : "لم يتم تحديد الطالب";
-  const content = latest ? extractResearchBody(latest.content) : "لا يوجد بحث مسجل لهذا السؤال حتى الآن.";
+  const latest=matches[0]||null;
+  const studentName=latest?getStudentName(latest):"لم يتم تحديد الطالب";
+  const content=latest?extractResearchBody(latest.content):"لا يوجد بحث مسجل لهذا السؤال حتى الآن.";
 
-  const card = document.createElement("article");
-  card.className = "combined-question";
+  const card=document.createElement("article");
+  card.className="combined-question";
 
-  card.innerHTML = `
+  card.innerHTML=`
    <h4>السؤال ${index+1}</h4>
    <p class="question-text">${escapeHTML(question.question)}</p>
 
@@ -506,7 +558,7 @@ function combineProject(){
    <div class="research-content current-research-content">${escapeHTML(content)}</div>
 
    <div class="no-print">
-    <button type="button" class="edit-button">تعديل البحث</button>
+    <button type="button" class="edit-button">✏️ تعديل البحث</button>
    </div>
 
    <div class="edit-panel hidden no-print">
@@ -516,37 +568,36 @@ function combineProject(){
     <label>محتوى البحث</label>
     <textarea class="edit-content" style="min-height:220px"></textarea>
 
-    <button type="button" class="success save-edit-button">حفظ التعديل</button>
+    <button type="button" class="success save-edit-button">💾 حفظ التعديل</button>
     <button type="button" class="secondary cancel-edit-button">إلغاء</button>
    </div>
   `;
 
-  const editButton = card.querySelector(".edit-button");
-  const panel = card.querySelector(".edit-panel");
-  const nameDisplay = card.querySelector(".current-student-name");
-  const contentDisplay = card.querySelector(".current-research-content");
-  const nameInput = card.querySelector(".edit-name");
-  const contentInput = card.querySelector(".edit-content");
-  const saveButton = card.querySelector(".save-edit-button");
-  const cancelButton = card.querySelector(".cancel-edit-button");
+  const editButton=card.querySelector(".edit-button");
+  const panel=card.querySelector(".edit-panel");
+  const nameDisplay=card.querySelector(".current-student-name");
+  const contentDisplay=card.querySelector(".current-research-content");
+  const nameInput=card.querySelector(".edit-name");
+  const contentInput=card.querySelector(".edit-content");
+  const saveButton=card.querySelector(".save-edit-button");
+  const cancelButton=card.querySelector(".cancel-edit-button");
 
-  editButton.addEventListener("click",() => {
-   nameInput.value = nameDisplay.textContent;
-   contentInput.value = contentDisplay.textContent;
-
+  editButton.addEventListener("click",()=>{
+   nameInput.value=nameDisplay.textContent;
+   contentInput.value=contentDisplay.textContent;
    panel.classList.remove("hidden");
    editButton.classList.add("hidden");
   });
 
-  saveButton.addEventListener("click",() => {
-   nameDisplay.textContent = nameInput.value.trim() || "اسم الطالب غير محدد";
-   contentDisplay.textContent = contentInput.value.trim();
+  saveButton.addEventListener("click",()=>{
+   nameDisplay.textContent=nameInput.value.trim()||"اسم الطالب غير محدد";
+   contentDisplay.textContent=contentInput.value.trim();
 
    panel.classList.add("hidden");
    editButton.classList.remove("hidden");
   });
 
-  cancelButton.addEventListener("click",() => {
+  cancelButton.addEventListener("click",()=>{
    panel.classList.add("hidden");
    editButton.classList.remove("hidden");
   });
@@ -554,22 +605,24 @@ function combineProject(){
   result.appendChild(card);
  });
 
- const note = document.createElement("p");
- note.className = "small no-print";
- note.textContent = "التعديلات هنا مؤقتة ومخصصة لنسخة التجميع والطباعة فقط، ولا يتم حفظها في أبحاث الطلاب الأصلية.";
+ const note=document.createElement("p");
+ note.className="small no-print";
+ note.textContent="التعديلات هنا مؤقتة ومخصصة لنسخة التجميع والطباعة فقط، ولا يتم حفظها في أبحاث الطلاب الأصلية.";
  result.appendChild(note);
 }
 
 function changeTab(tabName){
- document.querySelectorAll(".tabContent").forEach(section => {
+ document.querySelectorAll(".tabContent").forEach(section=>{
   section.classList.add("hidden");
  });
 
  $(tabName+"Tab").classList.remove("hidden");
 }
 
-document.querySelectorAll("[data-tab]").forEach(button => {
- button.addEventListener("click",() => changeTab(button.dataset.tab));
+document.querySelectorAll("[data-tab]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  changeTab(button.dataset.tab);
+ });
 });
 
 $("loginForm").addEventListener("submit",login);
@@ -579,7 +632,7 @@ $("projectForm").addEventListener("submit",addProject);
 $("questionForm").addEventListener("submit",addQuestion);
 $("combineButton").addEventListener("click",combineProject);
 
-$("printButton").addEventListener("click",() => {
+$("printButton").addEventListener("click",()=>{
  if(!$("combinedResult").children.length){
   alert("اعرض المشروع أولاً قبل الطباعة.");
   return;
@@ -587,18 +640,18 @@ $("printButton").addEventListener("click",() => {
  window.print();
 });
 
-$("projectsList").addEventListener("click",event => {
- const button = event.target.closest("[data-toggle-project]");
+$("projectsList").addEventListener("click",event=>{
+ const button=event.target.closest("[data-toggle-project]");
  if(button) toggleProject(button.dataset.toggleProject);
 });
 
 async function restoreSession(){
  try{
-  const {data,error} = await db.auth.getSession();
+  const {data,error}=await db.auth.getSession();
   if(error) throw error;
 
   if(data.session){
-   const admin = await checkAdmin();
+   const admin=await checkAdmin();
 
    if(admin){
     $("loginSection").classList.add("hidden");
@@ -615,5 +668,6 @@ async function restoreSession(){
 
 restoreSession();
 </script>
+
 </body>
 </html>
