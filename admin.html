@@ -20,7 +20,7 @@ textarea{min-height:85px;resize:vertical}label{display:block;color:#cbd6ed;font-
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .stat{background:var(--panel2);padding:16px;border-radius:12px}.stat b{font-size:25px;display:block;margin-top:7px}
 table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:11px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;font-size:13px}
-th{color:#c7d5f4;background:#192744} .tablewrap{overflow:auto;border-radius:10px}
+th{color:#c7d5f4;background:#192744}.tablewrap{overflow:auto;border-radius:10px}
 .hidden{display:none!important}.msg{padding:10px;border-radius:8px;margin:10px 0;background:#182744;color:#c9dcff;white-space:pre-wrap}
 .msg.error{background:#3b1c2a;color:#ffc2cb}.msg.success{background:#12382f;color:#a9f4d8}
 .actions{display:flex;gap:6px;flex-wrap:wrap}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#263b61;font-size:12px}
@@ -52,29 +52,42 @@ a{color:#9bbaff}hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 <h2>الأسئلة الفرعية</h2><label>المشروع</label><select id="questionProject"></select><label>نص السؤال الفرعي</label><textarea id="questionText"></textarea><button onclick="addQuestion()">إضافة سؤال</button><hr><div id="questionsTable"></div>
 </section>
 <section id="tab-researches" class="panel tab hidden"><h2>الأبحاث المرسلة</h2><div id="researchesTable"></div></section>
-<section id="tab-payments" class="panel tab hidden"><h2>طلبات الدفع</h2><p class="muted">راجع صورة الإيصال، ثم وافق مع تحديد مدة الاشتراك لهذا الطلب أو ارفضه.</p><div id="paymentsTable"></div></section>
+<section id="tab-payments" class="panel tab hidden"><h2>طلبات الدفع</h2><p class="muted">راجع الإيصال. يظهر اسم المادة في كل طلب. الموافقة تمنح الاشتراك للمادة المحددة فقط.</p><div id="paymentsTable"></div></section>
 <section id="tab-codes" class="panel tab hidden">
-<h2>إنشاء كود تفعيل</h2><div class="grid"><div><label>نوع الكود</label><select id="codeType"><option value="one_search">تجربة بحث واحد</option><option value="duration">اشتراك لمدة محددة</option></select></div><div><label>المدة بالأيام (للاشتراك)</label><input id="codeDays" type="number" min="1" value="30"></div><div><label>تاريخ انتهاء صلاحية الكود (اختياري)</label><input id="codeExpiry" type="datetime-local"></div></div><button onclick="createCode()">إنشاء كود جديد</button><div id="newCodeMsg" class="msg hidden"></div><hr><h3>الأكواد الحالية</h3><div id="codesTable"></div>
+<h2>إنشاء كود اشتراك لمادة</h2>
+<div class="grid">
+<div><label>المادة</label><select id="codeSubject"><option value="arabic">اللغة العربية</option><option value="history">التاريخ</option><option value="english">اللغة الإنجليزية</option><option value="programming">البرمجة</option></select></div>
+<div><label>مدة الاشتراك بالأيام</label><input id="codeDays" type="number" min="1" value="30"></div>
+<div><label>تاريخ انتهاء صلاحية الكود (اختياري)</label><input id="codeExpiry" type="datetime-local"></div>
+</div>
+<button onclick="createCode()">إنشاء كود جديد</button><div id="newCodeMsg" class="msg hidden"></div><hr><h3>الأكواد الحالية</h3><div id="codesTable"></div>
 </section>
 <section id="tab-settings" class="panel tab hidden">
-<h2>إعدادات الدفع والاشتراك</h2><div class="grid">
+<h2>إعدادات الدفع والاشتراك</h2>
+<div class="grid">
 <div><label>رقم محفظة فودافون كاش</label><input id="walletNumber" placeholder="010xxxxxxxx"></div>
 <div><label>رقم واتساب (بصيغة دولية بدون +)</label><input id="whatsappNumber" placeholder="2010xxxxxxxx"></div>
-<div><label>سعر الاشتراك</label><input id="paymentPrice" type="number" min="0" step="0.01"></div>
+<div><label>سعر اللغة العربية (جنيه)</label><input id="priceArabic" type="number" min="0" step="0.01"></div>
+<div><label>سعر التاريخ (جنيه)</label><input id="priceHistory" type="number" min="0" step="0.01"></div>
+<div><label>سعر اللغة الإنجليزية (جنيه)</label><input id="priceEnglish" type="number" min="0" step="0.01"></div>
+<div><label>سعر البرمجة (جنيه)</label><input id="priceProgramming" type="number" min="0" step="0.01"></div>
 <div><label>المدة الافتراضية بالأيام</label><input id="defaultDays" type="number" min="1" value="30"></div>
-</div><button onclick="saveSettings()">حفظ الإعدادات</button><p class="muted">يمكنك تغيير مدة أي طالب بشكل منفصل عند مراجعة طلب الدفع.</p>
+</div>
+<button onclick="saveSettings()">حفظ الإعدادات</button>
+<p class="muted">كل سعر يخص المادة بالكامل، ويشمل جميع المشروعات التابعة لها. مدة كل موافقة يمكن تحديدها بشكل منفصل.</p>
 </section>
 </section>
 </main>
 <script>
-const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
-const ADMIN_EMAIL = "mahmoud889964637@gmail.com";
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let projectsCache=[], profilesCache=[];
+const SUPABASE_URL="https://lnippsrtagxhszyvabmj.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
+const ADMIN_EMAIL="mahmoud889964637@gmail.com";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let projectsCache=[],profilesCache=[];
 const $=id=>document.getElementById(id);
+const subjectNames={arabic:"اللغة العربية",history:"التاريخ",english:"اللغة الإنجليزية",programming:"البرمجة"};
 function notify(msg,type="success"){const n=$("notice");n.textContent=msg;n.className="msg "+(type==="error"?"error":"success");n.classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});}
-function fail(e){console.error(e);notify(e?.message||String(e)||"حدث خطأ غير معروف", "error");}
+function fail(e){console.error(e);notify(e?.message||String(e)||"حدث خطأ غير معروف","error");}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function showTab(name){document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$("tab-"+name).classList.remove("hidden");}
 async function login(){try{$("loginMsg").classList.add("hidden");const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;if(data.user.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await db.auth.signOut();throw new Error("هذا الحساب ليس بريد المدير المعتمد.");}await enterApp();}catch(e){$("loginMsg").textContent=e.message;$("loginMsg").className="msg error";}}
@@ -83,50 +96,21 @@ async function enterApp(){const {data:{user}}=await db.auth.getUser();if(!user)r
 async function loadAll(){await Promise.all([loadStudents(),loadProjects(),loadQuestions(),loadResearches(),loadPayments(),loadCodes(),loadSettings()]);$("stats").innerHTML=`<div class="stat">الطلاب<b>${profilesCache.length}</b></div><div class="stat">المشروعات<b>${projectsCache.length}</b></div><div class="stat">طلبات الدفع المعروضة<b>${document.querySelectorAll("#paymentsTable tbody tr").length}</b></div>`;}
 async function loadStudents(){const {data,error}=await db.from("profiles").select("*").order("created_at",{ascending:false}).limit(500);if(error)throw error;profilesCache=data||[];$("studentsTable").innerHTML=table(["الاسم","البريد/المعرّف","تاريخ التسجيل"],profilesCache.map(p=>[esc(p.full_name||p.name||"—"),esc(p.email||p.id||"—"),esc(p.created_at?new Date(p.created_at).toLocaleString("ar-EG"):"—")]));}
 function table(headers,rows){if(!rows.length)return'<p class="muted">لا توجد بيانات حتى الآن.</p>';return'<div class="tablewrap"><table><thead><tr>'+headers.map(x=>`<th>${x}</th>`).join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>`<td>${x??""}</td>`).join("")+'</tr>').join("")+'</tbody></table></div>';}
-async function loadProjects(){const {data,error}=await db.from("projects").select("*").order("created_at",{ascending:false});if(error)throw error;projectsCache=data||[];$("projectsTable").innerHTML=table(["المشروع","المادة","الحالة","نوع الوصول","الإجراءات"],projectsCache.map(p=>[esc(p.title),esc(p.subject),p.is_active?'<span class="pill">نشط</span>':'<span class="pill">متوقف</span>',p.is_free?'<span class="pill">مجاني</span>':'<span class="pill">مدفوع</span>',`<div class="actions"><button class="${p.is_active?'danger':'good'}" onclick="toggleProject('${p.id}',${!p.is_active})">${p.is_active?'إيقاف':'تفعيل'}</button><button class="${p.is_free?'gold':'good'}" onclick="toggleProjectAccess('${p.id}',${!p.is_free})">${p.is_free?'جعله مدفوعًا':'جعله مجانيًا'}</button></div>`]));$("questionProject").innerHTML=projectsCache.map(p=>`<option value="${p.id}">${esc(p.title)}</option>`).join("");}
-async function addProject(){try{const title=$("projectTitle").value.trim();if(!title)throw new Error("اكتب اسم المشروع.");const {error}=await db.from("projects").insert({title,description:$("projectDesc").value.trim(),subject:$("projectSubject").value,is_active:true});if(error)throw error;$("projectTitle").value="";$("projectDesc").value="";await loadProjects();notify("تمت إضافة المشروع.");}catch(e){fail(e);}}
+async function loadProjects(){const {data,error}=await db.from("projects").select("*").order("created_at",{ascending:false});if(error)throw error;projectsCache=data||[];$("projectsTable").innerHTML=table(["المشروع","المادة","الحالة","الإجراءات"],projectsCache.map(p=>[esc(p.title),esc(subjectNames[p.subject]||p.subject),p.is_active?'<span class="pill">نشط</span>':'<span class="pill">متوقف</span>',`<div class="actions"><button class="${p.is_active?'danger':'good'}" onclick="toggleProject('${p.id}',${!p.is_active})">${p.is_active?'إيقاف':'تفعيل'}</button></div>`]));$("questionProject").innerHTML=projectsCache.map(p=>`<option value="${p.id}">${esc(p.title)}</option>`).join("");}
+async function addProject(){try{const title=$("projectTitle").value.trim();if(!title)throw new Error("اكتب اسم المشروع.");const {error}=await db.from("projects").insert({title,description:$("projectDesc").value.trim(),subject:$("projectSubject").value,is_active:true,is_free:false});if(error)throw error;$("projectTitle").value="";$("projectDesc").value="";await loadProjects();notify("تمت إضافة المشروع.");}catch(e){fail(e);}}
 async function toggleProject(id,value){try{const {error}=await db.from("projects").update({is_active:value}).eq("id",id);if(error)throw error;await loadProjects();notify("تم تحديث حالة المشروع.");}catch(e){fail(e);}}
-async function toggleProjectAccess(id,isFree){try{const {error}=await db.from("projects").update({is_free:isFree}).eq("id",id);if(error)throw error;await loadProjects();notify(isFree?"تم تحويل المشروع إلى مجاني.":"تم تحويل المشروع إلى مدفوع.");}catch(e){fail(e);}}
 async function addQuestion(){try{const project_id=$("questionProject").value,question=$("questionText").value.trim();if(!project_id||!question)throw new Error("اختر المشروع واكتب السؤال.");const {error}=await db.from("sub_questions").insert({project_id,question});if(error)throw error;$("questionText").value="";await loadQuestions();notify("تمت إضافة السؤال.");}catch(e){fail(e);}}
 async function loadQuestions(){const {data,error}=await db.from("sub_questions").select("*,projects(title)").order("created_at",{ascending:false}).limit(500);if(error)throw error;$("questionsTable").innerHTML=table(["السؤال الفرعي","المشروع","التاريخ"],(data||[]).map(q=>[esc(q.question),esc(q.projects?.title||projectsCache.find(p=>p.id===q.project_id)?.title||"—"),esc(q.created_at?new Date(q.created_at).toLocaleDateString("ar-EG"):"—")]));}
 async function loadResearches(){const {data,error}=await db.from("researches").select("*").order("created_at",{ascending:false}).limit(300);if(error)throw error;$("researchesTable").innerHTML=table(["الطالب","المشروع/العنوان","المحتوى","التاريخ"],(data||[]).map(r=>{const owner=profilesCache.find(p=>p.id===r.user_id);const content=r.content||r.research_text||r.body||r.result||"";return[esc(owner?.full_name||r.full_name||r.user_id||"—"),esc(r.project_title||r.title||r.project_id||"—"),`<details><summary>عرض البحث</summary><pre style="white-space:pre-wrap;max-width:500px">${esc(content)}</pre><button onclick="printText('${encodeURIComponent(String(content).slice(0,15000))}')">طباعة</button></details>`,esc(r.created_at?new Date(r.created_at).toLocaleString("ar-EG"):"—")];}));}
 function printText(encoded){const w=window.open("","_blank");if(!w)return;const t=decodeURIComponent(encoded);w.document.write("<html lang='ar' dir='rtl'><meta charset='utf-8'><title>بحث PROJEX</title><body style='font-family:Tahoma;padding:25px;white-space:pre-wrap'>"+esc(t)+"</body></html>");w.document.close();w.print();}
-async function loadPayments(){const {data,error}=await db.from("payment_requests").select("*").order("created_at",{ascending:false}).limit(300);if(error)throw error;const rows=[];for(const r of (data||[])){const p=profilesCache.find(x=>x.id===r.user_id);let receipt="—";if(r.receipt_url){const {data:signed,error:se}=await db.storage.from("payment-receipts").createSignedUrl(r.receipt_url,300);if(!se&&signed?.signedUrl)receipt=`<a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener">فتح الإيصال</a>`;else receipt='<span class="muted">تعذر فتح الإيصال</span>';}const status=r.status==="pending"?"قيد المراجعة":r.status==="approved"?"مقبول":"مرفوض";const actions=r.status==="pending"?`<input id="days-${r.id}" type="number" min="1" value="${Number($("defaultDays").value)||30}" style="width:85px"><button class="good" onclick="reviewPayment('${r.id}',true)">موافقة</button><button class="danger" onclick="reviewPayment('${r.id}',false)">رفض</button>`:"—";rows.push([esc(p?.full_name||p?.email||r.user_id),esc(r.amount??"—"),receipt,esc(status),esc(r.created_at?new Date(r.created_at).toLocaleString("ar-EG"):"—"),actions]);}$("paymentsTable").innerHTML=table(["الطالب","المبلغ","الإيصال","الحالة","التاريخ","الإجراء"],rows);}
-async function reviewPayment(id,approved){try{let days=null;if(approved){days=Number($("days-"+id)?.value);if(!Number.isInteger(days)||days<1)throw new Error("اكتب مدة اشتراك صحيحة بالأيام.");}const {data,error}=await db.rpc("review_payment_request",{p_request_id:id,p_approved:approved,p_duration_days:days});if(error)throw error;if(data?.success===false)throw new Error(data.message||"تعذر تنفيذ المراجعة.");await loadPayments();notify(approved?"تمت الموافقة وتفعيل الاشتراك بالمدة المحددة.":"تم رفض طلب الدفع.");}catch(e){fail(e);}}
+async function loadPayments(){const {data,error}=await db.from("payment_requests").select("*").order("created_at",{ascending:false}).limit(300);if(error)throw error;const rows=[];for(const r of(data||[])){const p=profilesCache.find(x=>x.id===r.user_id);let receipt="—";if(r.receipt_url){const {data:signed,error:se}=await db.storage.from("payment-receipts").createSignedUrl(r.receipt_url,300);if(!se&&signed?.signedUrl)receipt=`<a href="${esc(signed.signedUrl)}" target="_blank" rel="noopener">فتح الإيصال</a>`;else receipt='<span class="muted">تعذر فتح الإيصال</span>';}const status=r.status==="pending"?"قيد المراجعة":r.status==="approved"?"مقبول":"مرفوض";const subject=subjectNames[r.subject]||"غير محددة (طلب قديم)";const actions=r.status==="pending"&&r.subject?`<input id="days-${r.id}" type="number" min="1" value="${Number($("defaultDays").value)||30}" style="width:85px"><button class="good" onclick="reviewPayment('${r.id}',true)">موافقة</button><button class="danger" onclick="reviewPayment('${r.id}',false)">رفض</button>`:r.status==="pending"?"<span class='muted'>لا توافق قبل تحديد المادة؛ أعد إرسال الطلب من صفحة الطالب بعد تحديثها.</span>":"—";rows.push([esc(p?.full_name||p?.email||r.user_id),esc(subject),esc(r.amount??"—"),receipt,esc(status),esc(r.created_at?new Date(r.created_at).toLocaleString("ar-EG"):"—"),actions]);}$("paymentsTable").innerHTML=table(["الطالب","المادة","المبلغ","الإيصال","الحالة","التاريخ","الإجراء"],rows);}
+async function reviewPayment(id,approved){try{let days=null;if(approved){days=Number($("days-"+id)?.value);if(!Number.isInteger(days)||days<1)throw new Error("اكتب مدة اشتراك صحيحة بالأيام.");}const {data,error}=await db.rpc("review_subject_payment_request",{p_request_id:id,p_approved:approved,p_duration_days:days});if(error)throw error;if(data?.success===false)throw new Error(data.message||"تعذر تنفيذ المراجعة.");await loadPayments();notify(approved?"تمت الموافقة ومنح الاشتراك للمادة المحددة فقط.":"تم رفض طلب الدفع.");}catch(e){fail(e);}}
 function randomCode(){const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);return "PX-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();}
-async function createCode(){
-  try{
-    const type=$("codeType").value;
-    const days=Number($("codeDays").value);
-    const expiry=$("codeExpiry").value;
-
-    if(type==="duration"&&(!Number.isInteger(days)||days<1))
-      throw new Error("حدد مدة صحيحة.");
-
-    // duration_days عمود NOT NULL: كود البحث الواحد يأخذ 0 لأنه لا يمنح مدة اشتراك.
-    const row={
-      code:randomCode(),
-      code_type:type,
-      duration_days:type==="duration"?days:0,
-      max_uses:1,
-      used_count:0,
-      is_active:true,
-      expires_at:expiry?new Date(expiry).toISOString():null
-    };
-
-    const {error}=await db.from("activation_codes").insert(row);
-    if(error)throw error;
-
-    $("newCodeMsg").textContent="الكود الجديد: "+row.code+" — انسخه واحتفظ به.";
-    $("newCodeMsg").className="msg success";
-    $("newCodeMsg").classList.remove("hidden");
-    await loadCodes();
-  }catch(e){fail(e);}
-}
-async function loadCodes(){const {data,error}=await db.from("activation_codes").select("*").order("created_at",{ascending:false}).limit(300);if(error)throw error;$("codesTable").innerHTML=table(["الكود","النوع","المدة","الاستخدام","الحالة","إجراء"],(data||[]).map(c=>[`<b>${esc(c.code)}</b>`,` ${c.code_type==="one_search"?"بحث واحد":"مدة"}`,esc(c.duration_days??"—"),`${esc(c.used_count||0)} / ${esc(c.max_uses||1)}`,c.is_active?"فعال":"متوقف",`<button class="${c.is_active?'danger':'good'}" onclick="toggleCode('${c.id}',${!c.is_active})">${c.is_active?"إيقاف":"تفعيل"}</button>`]));}
+async function createCode(){try{const subject=$("codeSubject").value,days=Number($("codeDays").value),expiry=$("codeExpiry").value;if(!Number.isInteger(days)||days<1)throw new Error("حدد مدة صحيحة.");const row={code:randomCode(),code_type:"duration",subject,duration_days:days,max_uses:1,used_count:0,is_active:true,expires_at:expiry?new Date(expiry).toISOString():null};const {error}=await db.from("activation_codes").insert(row);if(error)throw error;$("newCodeMsg").textContent="الكود الجديد: "+row.code+" — المادة: "+subjectNames[subject]+" — المدة: "+days+" يومًا. انسخه واحتفظ به."; $("newCodeMsg").className="msg success";$("newCodeMsg").classList.remove("hidden");await loadCodes();}catch(e){fail(e);}}
+async function loadCodes(){const {data,error}=await db.from("activation_codes").select("*").order("created_at",{ascending:false}).limit(300);if(error)throw error;$("codesTable").innerHTML=table(["الكود","المادة","المدة","الاستخدام","الحالة","إجراء"],(data||[]).map(c=>[`<b>${esc(c.code)}</b>`,esc(subjectNames[c.subject]||"قديم/غير محدد"),esc(c.duration_days??"—"),`${esc(c.used_count||0)} / ${esc(c.max_uses||1)}`,c.is_active?"فعال":"متوقف",`<button class="${c.is_active?'danger':'good'}" onclick="toggleCode('${c.id}',${!c.is_active})">${c.is_active?"إيقاف":"تفعيل"}</button>`]));}
 async function toggleCode(id,value){try{const {error}=await db.from("activation_codes").update({is_active:value}).eq("id",id);if(error)throw error;await loadCodes();notify("تم تحديث الكود.");}catch(e){fail(e);}}
-async function loadSettings(){const {data,error}=await db.from("payment_settings").select("*").eq("id",1).maybeSingle();if(error)throw error;const s=data||{};$("walletNumber").value=s.wallet_number||"01022598269";$("whatsappNumber").value=s.whatsapp_number||"201022598269";$("paymentPrice").value=s.price??"";$("defaultDays").value=s.default_duration_days||30;}
-async function saveSettings(){try{const row={id:1,wallet_number:$("walletNumber").value.trim(),whatsapp_number:$("whatsappNumber").value.trim(),price:Number($("paymentPrice").value),default_duration_days:Number($("defaultDays").value),updated_at:new Date().toISOString()};if(!row.wallet_number)throw new Error("أدخل رقم المحفظة.");if(!row.whatsapp_number)throw new Error("أدخل رقم واتساب.");if(!Number.isFinite(row.price)||row.price<0)throw new Error("السعر غير صحيح.");if(!Number.isInteger(row.default_duration_days)||row.default_duration_days<1)throw new Error("المدة الافتراضية غير صحيحة.");const {error}=await db.from("payment_settings").upsert(row,{onConflict:"id"});if(error)throw error;notify("تم حفظ إعدادات الدفع.");}catch(e){fail(e);}}
+async function loadSettings(){const {data,error}=await db.from("payment_settings").select("*").eq("id",1).maybeSingle();if(error)throw error;const s=data||{};$("walletNumber").value=s.wallet_number||"01022598269";$("whatsappNumber").value=s.whatsapp_number||"201022598269";$("priceArabic").value=s.price_arabic??s.price??"";$("priceHistory").value=s.price_history??s.price??"";$("priceEnglish").value=s.price_english??s.price??"";$("priceProgramming").value=s.price_programming??s.price??"";$("defaultDays").value=s.default_duration_days||30;}
+async function saveSettings(){try{const row={id:1,wallet_number:$("walletNumber").value.trim(),whatsapp_number:$("whatsappNumber").value.trim(),price_arabic:Number($("priceArabic").value),price_history:Number($("priceHistory").value),price_english:Number($("priceEnglish").value),price_programming:Number($("priceProgramming").value),default_duration_days:Number($("defaultDays").value),updated_at:new Date().toISOString()};if(!row.wallet_number)throw new Error("أدخل رقم المحفظة.");if(!row.whatsapp_number)throw new Error("أدخل رقم واتساب.");for(const k of ["price_arabic","price_history","price_english","price_programming"])if(!Number.isFinite(row[k])||row[k]<0)throw new Error("تأكد من صحة أسعار المواد الأربعة.");if(!Number.isInteger(row.default_duration_days)||row.default_duration_days<1)throw new Error("المدة الافتراضية غير صحيحة.");const {error}=await db.from("payment_settings").upsert(row,{onConflict:"id"});if(error)throw error;notify("تم حفظ أسعار المواد وإعدادات الدفع.");}catch(e){fail(e);}}
 db.auth.onAuthStateChange((_event,session)=>{if(session){enterApp().catch(fail);}});
 (async()=>{try{const {data:{session}}=await db.auth.getSession();if(session)await enterApp();}catch(e){fail(e);}})();
 </script>
