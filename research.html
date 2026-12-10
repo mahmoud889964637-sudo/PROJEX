@@ -43,6 +43,8 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const params = new URLSearchParams(location.search);
 const projectId = params.get("project_id");
 
+const allowedSubjects = ["arabic", "history", "english", "programming"];
+
 function showMessage(message, isError = false) {
   const container = document.getElementById("questions");
   container.innerHTML = "";
@@ -54,7 +56,6 @@ function showMessage(message, isError = false) {
 }
 
 async function loadQuestions() {
-  const container = document.getElementById("questions");
   const title = document.getElementById("projectTitle");
   const accessMessage = document.getElementById("accessMessage");
 
@@ -75,10 +76,10 @@ async function loadQuestions() {
       return;
     }
 
-    // نقرأ حالة المشروع أولاً، ولا نعرض الأسئلة قبل اكتمال فحص الصلاحية.
+    // نقرأ المادة المرتبطة بالمشروع حتى نفحص اشتراك المادة نفسها فقط.
     const { data: project, error: projectError } = await db
       .from("projects")
-      .select("id,title,is_free,is_active")
+      .select("id,title,subject,is_free,is_active")
       .eq("id", projectId)
       .eq("is_active", true)
       .maybeSingle();
@@ -94,12 +95,22 @@ async function loadQuestions() {
 
     title.textContent = "المشروع: " + project.title;
 
+    const subject = String(project.subject || "").trim().toLowerCase();
+    if (!allowedSubjects.includes(subject)) {
+      title.textContent = "تعذر تحديد مادة المشروع";
+      accessMessage.textContent = "";
+      showMessage("لم يتم العثور على مادة صحيحة مرتبطة بهذا المشروع. راجع قيمة subject في سجل المشروع داخل Supabase.", true);
+      return;
+    }
+
     // المشاريع المجانية متاحة لكل مستخدم مسجل.
+    // المشروع المدفوع يتطلب اشتراكًا ساريًا في مادته فقط.
     if (project.is_free !== true) {
       const { data: entitlement, error: entitlementError } = await db
-        .from("user_entitlements")
+        .from("user_subject_entitlements")
         .select("access_until")
         .eq("user_id", user.id)
+        .eq("subject", subject)
         .maybeSingle();
 
       if (entitlementError) throw entitlementError;
@@ -110,13 +121,16 @@ async function loadQuestions() {
 
       if (!accessUntil || accessUntil <= Date.now()) {
         title.textContent = "الاشتراك مطلوب";
-        accessMessage.textContent = "هذا المشروع مدفوع ويحتاج إلى اشتراك ساري.";
-        showMessage("ليس لديك اشتراك ساري لهذا المشروع. ارجع إلى صفحة المشروعات للاطلاع على خيارات الاشتراك.", true);
+        accessMessage.textContent = "المادة المطلوبة: " + subject;
+        showMessage("ليس لديك اشتراك ساري في مادة هذا المشروع. ارجع إلى صفحة المشروعات للاطلاع على خيارات الاشتراك الخاصة بالمادة.", true);
         return;
       }
     }
 
-    accessMessage.textContent = "تم التحقق من صلاحية الوصول.";
+    accessMessage.textContent = project.is_free === true
+      ? "هذا مشروع مجاني — تم التحقق من صلاحية الدخول."
+      : "تم التحقق من اشتراك مادة المشروع.";
+
     const { data, error } = await db
       .from("sub_questions")
       .select("id,question")
@@ -125,6 +139,7 @@ async function loadQuestions() {
 
     if (error) throw error;
 
+    const container = document.getElementById("questions");
     container.innerHTML = "";
 
     if (!data || data.length === 0) {
