@@ -5,9 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لوحة إدارة PROJEX</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1225;color:#fff;font-family:Tahoma,Arial}
+body{margin:0;background:#0b1225;color:#fff;font-family:Tahoma,Arial;line-height:1.8}
 header{background:#141f38;padding:18px 20px;border-bottom:1px solid #283957}
 header h2{margin:0;color:#55a8ff}
 header p{margin:7px 0 0;color:#aebbd3;font-size:13px}
@@ -36,16 +37,28 @@ button:disabled{opacity:.5}
 .item{padding:13px 0;border-bottom:1px solid #344968}
 .item:last-child{border:0}
 .small{font-size:12px;color:#aebbd3;line-height:1.8}
-#message{font-size:14px;line-height:1.7}
+#dashboardMessage,#loginMessage{font-size:14px;line-height:1.7}
 .hidden{display:none!important}
-.status{color:#9bd5ff}
+.combined-question{background:#0b1225;border:1px solid #344968;border-radius:10px;padding:16px;margin:14px 0}
+.combined-question h4{color:#55a8ff;margin:0 0 8px}
+.research-content{white-space:pre-wrap;overflow-wrap:anywhere;background:#101b31;padding:12px;border-radius:8px;margin-top:10px}
+@media print{
+ body{background:white;color:black}
+ header,#loginSection,.no-print,#dashboard>.box:first-child,.stats{display:none!important}
+ #dashboard{display:block!important}
+ #combineTab{display:block!important}
+ #combinedResult{color:black}
+ .combined-question{background:white;color:black;border:1px solid #aaa;break-inside:avoid}
+ .research-content{background:white;color:black;border:1px solid #ddd}
+ .small{color:#444}
+}
 </style>
 </head>
 <body>
 
 <header>
  <h2>PROJEX | لوحة الإدارة</h2>
- <p>إدارة الطلاب والمشروعات والأبحاث</p>
+ <p>إدارة الطلاب والمشروعات والأبحاث وتجميع المشروع</p>
 </header>
 
 <main class="container">
@@ -67,6 +80,7 @@ button:disabled{opacity:.5}
 </section>
 
 <section id="dashboard" class="hidden">
+
  <div class="box">
   <h3>مرحباً بك في لوحة الإدارة</h3>
   <p class="small">تم تسجيل الدخول والتحقق من صلاحيات المسؤول.</p>
@@ -82,11 +96,13 @@ button:disabled{opacity:.5}
  </div>
 
  <div class="box" style="margin-top:16px">
-  <div class="tabs">
+
+  <div class="tabs no-print">
    <button data-tab="students">الطلاب</button>
    <button data-tab="projects">المشروعات</button>
    <button data-tab="questions">الأسئلة</button>
    <button data-tab="researches">الأبحاث</button>
+   <button data-tab="combine">تجميع المشاريع</button>
   </div>
 
   <section id="studentsTab" class="tabContent">
@@ -126,20 +142,38 @@ button:disabled{opacity:.5}
    <h3>متابعة الأبحاث</h3>
    <div id="researchesList" class="small">جارٍ التحميل...</div>
   </section>
+
+  <section id="combineTab" class="tabContent hidden">
+   <h3>تجميع المشروع بالكامل</h3>
+   <p class="small">اختر المشروع لعرض الأسئلة وأسماء الطلاب والأبحاث المحفوظة.</p>
+
+   <label>اختر المشروع</label>
+   <select id="combineProject">
+    <option value="">اختر المشروع</option>
+   </select>
+
+   <button id="combineButton" type="button">عرض المشروع كاملًا</button>
+   <button id="printButton" type="button" class="secondary">طباعة / حفظ PDF</button>
+
+   <div id="combinedResult"></div>
+  </section>
+
  </div>
 </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
 const ADMIN_EMAIL = "mahmoud889964637@gmail.com";
 
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
 const $ = id => document.getElementById(id);
+
 let projectsCache = [];
+let studentsCache = [];
+let questionsCache = [];
+let researchesCache = [];
 
 function showMessage(id,text,error=false){
   $(id).textContent=text;
@@ -155,19 +189,23 @@ function escapeHTML(value){
 async function verifyAdmin(){
   const {data:{session}}=await db.auth.getSession();
   if(!session)return false;
+
   const {data,error}=await db.rpc("is_admin");
   if(error || data!==true)return false;
+
   return true;
 }
 
 async function openDashboard(){
   const valid=await verifyAdmin();
+
   if(!valid){
     await db.auth.signOut();
     $("dashboard").classList.add("hidden");
     $("loginSection").classList.remove("hidden");
     return;
   }
+
   $("loginSection").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
   await loadAll();
@@ -177,20 +215,25 @@ $("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
   $("loginBtn").disabled=true;
   showMessage("loginMessage","جارٍ التحقق من الحساب...");
+
   try{
     const {error}=await db.auth.signInWithPassword({
       email:ADMIN_EMAIL,
       password:$("password").value
     });
+
     if(error)throw error;
 
     const valid=await verifyAdmin();
+
     if(!valid){
       await db.auth.signOut();
       throw new Error("هذا الحساب ليس لديه صلاحية الإدارة.");
     }
+
     $("password").value="";
     await openDashboard();
+
   }catch(error){
     showMessage("loginMessage",error.message || "تعذر تسجيل الدخول",true);
   }finally{
@@ -216,34 +259,45 @@ document.querySelectorAll("[data-tab]").forEach(button=>{
 
 async function loadAll(){
   showMessage("dashboardMessage","جارٍ تحميل البيانات...");
+
   try{
     const results=await Promise.all([
       db.from("profiles").select("id,full_name,created_at").order("created_at",{ascending:false}),
       db.from("projects").select("id,title,description,is_active,created_at").order("created_at",{ascending:false}),
-      db.from("sub_questions").select("id,project_id,question").order("created_at",{ascending:false}),
+      db.from("sub_questions").select("id,project_id,question,created_at").order("created_at",{ascending:true}),
       db.from("researches").select("id,student_id,sub_question_id,content,status,created_at").order("created_at",{ascending:false})
     ]);
 
     const [students,projects,questions,researches]=results;
+
     for(const result of results){
       if(result.error)throw result.error;
     }
 
+    studentsCache=students.data||[];
     projectsCache=projects.data||[];
-    $("studentsCount").textContent=students.data.length;
-    $("projectsCount").textContent=projects.data.length;
-    $("researchCount").textContent=researches.data.length;
+    questionsCache=questions.data||[];
+    researchesCache=researches.data||[];
 
-    renderStudents(students.data);
-    renderProjects(projects.data);
-    renderQuestions(questions.data);
-    renderResearches(researches.data,students.data,questions.data);
+    $("studentsCount").textContent=studentsCache.length;
+    $("projectsCount").textContent=projectsCache.length;
+    $("researchCount").textContent=researchesCache.length;
 
-    $("questionProject").innerHTML=projectsCache.map(p=>
+    renderStudents(studentsCache);
+    renderProjects(projectsCache);
+    renderQuestions(questionsCache);
+    renderResearches(researchesCache);
+
+    const options=projectsCache.map(p=>
       `<option value="${escapeHTML(p.id)}">${escapeHTML(p.title)}</option>`
     ).join("");
 
+    $("questionProject").innerHTML=options;
+    $("combineProject").innerHTML=
+      '<option value="">اختر المشروع</option>'+options;
+
     showMessage("dashboardMessage","تم تحديث البيانات.");
+
   }catch(error){
     showMessage("dashboardMessage","تعذر تحميل البيانات: "+error.message,true);
   }
@@ -272,6 +326,7 @@ function renderProjects(rows){
 
 function renderQuestions(rows){
   const names=Object.fromEntries(projectsCache.map(p=>[p.id,p.title]));
+
   $("questionsList").innerHTML=rows.length?rows.map(q=>`
     <div class="item">
       <strong>${escapeHTML(names[q.project_id]||"مشروع غير معروف")}</strong>
@@ -279,13 +334,19 @@ function renderQuestions(rows){
     </div>`).join(""):"لا توجد أسئلة.";
 }
 
-function renderResearches(rows,students,questions){
-  const studentNames=Object.fromEntries(students.map(s=>[s.id,s.full_name]));
-  const questionNames=Object.fromEntries(questions.map(q=>[q.id,q.question]));
+function getStudentName(research){
+  const match=(research.content||"").match(/^اسم الطالب\s*[:：]\s*(.+)$/m);
+
+  if(match && match[1].trim())return match[1].trim();
+
+  const student=studentsCache.find(s=>s.id===research.student_id);
+  return student?.full_name || "اسم الطالب غير مسجل";
+}
+
+function renderResearches(rows){
   $("researchesList").innerHTML=rows.length?rows.map(r=>`
     <div class="item">
-      <strong>الطالب: ${escapeHTML(studentNames[r.student_id]||"غير معروف")}</strong>
-      <p class="small">السؤال: ${escapeHTML(questionNames[r.sub_question_id]||"غير معروف")}</p>
+      <strong>الطالب: ${escapeHTML(getStudentName(r))}</strong>
       <p class="small">الحالة: ${escapeHTML(r.status||"مسودة")}</p>
       <details>
        <summary>عرض محتوى البحث</summary>
@@ -296,17 +357,30 @@ function renderResearches(rows,students,questions){
 
 async function toggleProject(id,active){
   const {error}=await db.from("projects").update({is_active:active}).eq("id",id);
-  if(error){showMessage("dashboardMessage",error.message,true);return;}
+
+  if(error){
+    showMessage("dashboardMessage",error.message,true);
+    return;
+  }
+
   await loadAll();
 }
 
 $("projectForm").addEventListener("submit",async e=>{
   e.preventDefault();
+
   const title=$("projectTitle").value.trim();
   const description=$("projectDescription").value.trim();
+
   if(!title)return;
+
   const {error}=await db.from("projects").insert({title,description});
-  if(error){showMessage("dashboardMessage",error.message,true);return;}
+
+  if(error){
+    showMessage("dashboardMessage",error.message,true);
+    return;
+  }
+
   $("projectForm").reset();
   await loadAll();
   showMessage("dashboardMessage","تمت إضافة المشروع.");
@@ -314,14 +388,121 @@ $("projectForm").addEventListener("submit",async e=>{
 
 $("questionForm").addEventListener("submit",async e=>{
   e.preventDefault();
+
   const project_id=$("questionProject").value;
   const question=$("questionText").value.trim();
+
   if(!project_id||!question)return;
+
   const {error}=await db.from("sub_questions").insert({project_id,question});
-  if(error){showMessage("dashboardMessage",error.message,true);return;}
+
+  if(error){
+    showMessage("dashboardMessage",error.message,true);
+    return;
+  }
+
   $("questionText").value="";
   await loadAll();
   showMessage("dashboardMessage","تمت إضافة السؤال.");
+});
+
+function extractResearchBody(content){
+  let text=String(content||"");
+
+  text=text.replace(/^اسم الطالب\s*[:：].*$/m,"");
+  text=text.replace(/^عنوان البحث\s*[:：].*$/m,"");
+  text=text.replace(/^السؤال الفرعي\s*[:：].*$/m,"");
+
+  return text.trim();
+}
+
+async function combineProject(){
+  const projectId=$("combineProject").value;
+  const result=$("combinedResult");
+
+  if(!projectId){
+    result.textContent="اختر مشروعًا أولاً.";
+    return;
+  }
+
+  result.textContent="جارٍ تجميع المشروع...";
+
+  try{
+    const project=projectsCache.find(p=>String(p.id)===String(projectId));
+
+    const questions=questionsCache.filter(q=>
+      String(q.project_id)===String(projectId)
+    );
+
+    if(!project)throw new Error("المشروع غير موجود.");
+
+    if(!questions.length){
+      result.textContent="لا توجد أسئلة فرعية في هذا المشروع.";
+      return;
+    }
+
+    const questionIds=questions.map(q=>q.id);
+
+    const researches=researchesCache.filter(r=>
+      questionIds.some(id=>String(id)===String(r.sub_question_id))
+    );
+
+    let html=`
+      <div id="printableProject">
+       <h2 style="text-align:center;color:#55a8ff">PROJEX</h2>
+       <h2 style="text-align:center">${escapeHTML(project.title)}</h2>
+       <p style="text-align:center;color:#aebbd3">المشروع البحثي المجمع</p>
+       <hr style="border-color:#344968">
+    `;
+
+    questions.forEach((q,index)=>{
+      const matches=researches.filter(r=>
+        String(r.sub_question_id)===String(q.id)
+      );
+
+      const research=matches[0];
+
+      html+=`
+        <div class="combined-question">
+         <h4>السؤال ${index+1}</h4>
+         <p><strong>${escapeHTML(q.question)}</strong></p>
+      `;
+
+      if(research){
+        html+=`
+          <p><strong>اسم الطالب:</strong> ${escapeHTML(getStudentName(research))}</p>
+          <p><strong>عنوان البحث والمحتوى:</strong></p>
+          <div class="research-content">${escapeHTML(extractResearchBody(research.content))}</div>
+        `;
+        if(matches.length>1){
+          html+=`<p class="small">تنبيه: توجد ${matches.length} مسودات لهذا السؤال، وتم عرض أحدث مسودة فقط.</p>`;
+        }
+      }else{
+        html+=`
+          <p style="color:#ffb6b6">لم يتم حفظ بحث لهذا السؤال حتى الآن.</p>
+        `;
+      }
+
+      html+="</div>";
+    });
+
+    html+="</div>";
+    result.innerHTML=html;
+
+  }catch(error){
+    result.textContent="تعذر تجميع المشروع: "+error.message;
+  }
+}
+
+$("combineButton").addEventListener("click",combineProject);
+
+$("printButton").addEventListener("click",()=>{
+  if(!$("printableProject")){
+    alert("اعرض المشروع أولاً قبل الطباعة.");
+    return;
+  }
+
+  window.print();
 });
 
 db.auth.onAuthStateChange((_event,session)=>{
