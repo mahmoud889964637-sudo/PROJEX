@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أبحاثي | PROJEX</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1225;color:white;font-family:Tahoma,Arial;line-height:1.8}
+header{background:#141f38;padding:18px 6%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;color:#55a8ff;font-weight:bold}
+main{max-width:850px;margin:30px auto;padding:20px}
+.card{background:#141f38;border:1px solid #283957;border-radius:15px;padding:20px;margin:18px 0}
+h2{color:#72b8ff}
+p{color:#bdcbe0;overflow-wrap:anywhere}
+button,.btn{background:#287fe5;color:white;border:0;padding:10px 18px;border-radius:9px;cursor:pointer;text-decoration:none}
+.secondary{background:#344968;margin-right:8px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">PROJEX.</div>
+<a href="dashboard.html" style="color:#72b8ff">لوحة الطالب</a>
+</header>
+<main>
+<h1>أبحاثي 📝</h1>
+<p>الأبحاث والمسودات المحفوظة على هذا الجهاز.</p>
+<div id="researchList"></div>
+</main>
+<script>
+const container=document.getElementById("researchList");
+const draft=localStorage.getItem("projex_draft");
+
+if(!draft){
+ container.innerHTML="<p>لا توجد أبحاث محفوظة حتى الآن.</p>";
+}else{
+ try{
+  const data=JSON.parse(draft);
+  const card=document.createElement("section");
+  card.className="card";
+
+  const title=document.createElement("h2");
+  title.textContent=data.title;
+
+  const question=document.createElement("p");
+  question.textContent="السؤال: "+data.question;
+
+  const content=document.createElement("p");
+  content.textContent=data.content;
+
+  const date=document.createElement("p");
+  date.textContent="تاريخ الحفظ: "+new Date(data.savedAt).toLocaleString("ar-EG");
+
+  const edit=document.createElement("a");
+  edit.className="btn";
+  edit.href="write.html?question="+encodeURIComponent(data.question);
+  edit.textContent="إعداد بحث جديد";
+
+  card.append(title,question,content,date,edit);
+  container.appendChild(card);
+ }catch(e){
+  container.textContent="تعذر عرض المسودة.";
+ }
+}
+</script>
+</body>
+</html>
