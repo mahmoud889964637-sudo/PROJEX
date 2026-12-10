@@ -40,54 +40,83 @@ a{color:#72b8ff}
   <div class="grid">
     <div class="card">
       <h3>📚 المشروعات البحثية</h3>
-      <p>استعرض المشروعات والأسئلة الفرعية المتاحة.</p>
+      <p id="projectsCount">جارٍ تحميل المشروعات...</p>
       <a class="btn" href="projects.html">عرض المشروعات</a>
     </div>
-
     <div class="card">
       <h3>✍️ إنشاء بحث جديد</h3>
-      <p>اختر سؤالك الفرعي وابدأ إعداد بحثك بمساعدة الذكاء الاصطناعي.</p>
+      <p>اختر سؤالك الفرعي وابدأ إعداد مسودة بحثك ومراجعتها.</p>
       <a class="btn" href="projects.html">ابدأ الآن</a>
     </div>
-
     <div class="card">
       <h3>📝 أبحاثي</h3>
-      <p>راجع الأبحاث التي أنشأتها واحفظ تعديلاتك.</p>
+      <p>راجع الأبحاث التي أعددتها واحفظ تعديلاتك.</p>
       <a class="btn" href="my-research.html">أبحاثي</a>
     </div>
   </div>
 </main>
 
 <div class="support">
-  **الدعم الفني – PROJEX**<br>
+  الدعم الفني – PROJEX<br>
   <a href="https://wa.me/201103886188">01103886188</a>
 </div>
 
-<script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
 
-const SUPABASE_URL = '';
-const SUPABASE_ANON_KEY = '';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const nameElement = document.getElementById("studentName");
+const countElement = document.getElementById("projectsCount");
 
-const nameElement = document.getElementById('studentName');
-
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  nameElement.textContent = 'سيتم تفعيل الحساب بعد ربط قاعدة البيانات.';
-} else {
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+async function loadDashboard() {
   const { data: { user }, error } = await db.auth.getUser();
 
   if (error || !user) {
-    location.href = 'login.html';
-  } else {
-    nameElement.textContent = user.user_metadata?.full_name || user.email;
+    location.href = "login.html";
+    return;
   }
 
-  document.getElementById('logoutBtn').onclick = async () => {
-    await db.auth.signOut();
-    location.href = 'login.html';
-  };
+  const { data: profile, error: profileError } = await db
+    .from("profiles")
+    .select("full_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    nameElement.textContent = "تعذر تحميل بيانات الحساب.";
+  } else {
+    nameElement.textContent =
+      "أهلاً " + (profile?.full_name || user.user_metadata?.full_name || "طالب PROJEX");
+  }
+
+  const { data: projects, error: projectsError } = await db
+    .from("projects")
+    .select("id")
+    .eq("is_active", true);
+
+  if (projectsError) {
+    countElement.textContent = "تعذر تحميل المشروعات حالياً.";
+  } else {
+    countElement.textContent = "عدد المشروعات المتاحة: " + projects.length;
+  }
 }
+
+document.getElementById("logoutBtn").onclick = async function() {
+  this.disabled = true;
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    alert("تعذر تسجيل الخروج. حاول مرة أخرى.");
+    this.disabled = false;
+    return;
+  }
+
+  location.href = "login.html";
+};
+
+loadDashboard();
 </script>
 </body>
 </html>
