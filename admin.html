@@ -4,114 +4,334 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>دخول الإدارة | PROJEX</title>
+<title>لوحة إدارة PROJEX</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#0b1225;color:white;
- font-family:Tahoma,Arial;min-height:100vh;
- display:flex;align-items:center;justify-content:center;padding:20px
+body{margin:0;background:#0b1225;color:#fff;font-family:Tahoma,Arial}
+header{background:#141f38;padding:18px 20px;border-bottom:1px solid #283957}
+header h2{margin:0;color:#55a8ff}
+header p{margin:7px 0 0;color:#aebbd3;font-size:13px}
+.container{max-width:1100px;margin:auto;padding:20px}
+.box{background:#141f38;border:1px solid #283957;border-radius:14px;padding:18px;margin-bottom:16px}
+.login{max-width:420px;margin:70px auto}
+h3{margin-top:0}
+label{display:block;margin:12px 0 7px}
+input,textarea,select{
+ width:100%;padding:12px;border-radius:8px;border:1px solid #344968;
+ background:#0b1225;color:white;font-size:15px
 }
-.box{
- width:100%;max-width:420px;background:#141f38;
- border:1px solid #283957;border-radius:18px;padding:30px
-}
-.logo{text-align:center;font-size:32px;font-weight:bold;color:#55a8ff}
-h2{text-align:center;margin-top:8px}
-p{text-align:center;color:#aebbd3}
-label{display:block;margin:18px 0 7px}
-input{
- width:100%;padding:14px;border-radius:9px;
- border:1px solid #344968;background:#0b1225;
- color:white;font-size:16px
-}
+textarea{min-height:90px;resize:vertical}
 button{
- width:100%;margin-top:22px;padding:14px;
- background:#287fe5;color:white;border:0;
- border-radius:9px;font-size:16px;cursor:pointer
+ border:0;border-radius:8px;padding:11px 16px;
+ background:#287fe5;color:white;font-size:14px;cursor:pointer;margin:5px 3px
 }
-button:disabled{opacity:.6}
+button.secondary{background:#344968}
+button.danger{background:#a83245}
+button:disabled{opacity:.5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:#0b1225;border:1px solid #344968;padding:16px;border-radius:10px}
+.stat strong{display:block;font-size:25px;color:#55a8ff;margin-top:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:15px}
+.tabs button{flex:1;min-width:100px}
+.item{padding:13px 0;border-bottom:1px solid #344968}
+.item:last-child{border:0}
+.small{font-size:12px;color:#aebbd3;line-height:1.8}
 #message{font-size:14px;line-height:1.7}
-.note{font-size:12px;color:#91a4c2}
+.hidden{display:none!important}
+.status{color:#9bd5ff}
 </style>
 </head>
 <body>
-<div class="box">
- <div class="logo">PROJEX.</div>
- <h2>بوابة الإدارة</h2>
- <p>تسجيل دخول المسؤول</p>
 
- <form id="adminForm">
+<header>
+ <h2>PROJEX | لوحة الإدارة</h2>
+ <p>إدارة الطلاب والمشروعات والأبحاث</p>
+</header>
+
+<main class="container">
+
+<section id="loginSection" class="box login">
+ <h2 style="text-align:center;color:#55a8ff">بوابة الإدارة</h2>
+ <p style="text-align:center;color:#aebbd3">تسجيل دخول المسؤول</p>
+
+ <form id="loginForm">
   <label>رقم الموبايل</label>
-  <input id="phone" type="tel" value="01103886188" readonly>
+  <input value="01103886188" readonly>
 
   <label>كلمة المرور</label>
-  <input id="password" type="password"
-   placeholder="أدخل كلمة المرور" required>
+  <input id="password" type="password" required placeholder="أدخل كلمة المرور">
 
-  <button id="submitBtn" type="submit">دخول الإدارة</button>
-  <p id="message"></p>
+  <button id="loginBtn" type="submit" style="width:100%">دخول الإدارة</button>
+  <p id="loginMessage"></p>
  </form>
- <p class="note">هذه البوابة مخصصة لمسؤول المنصة فقط.</p>
-</div>
+</section>
+
+<section id="dashboard" class="hidden">
+ <div class="box">
+  <h3>مرحباً بك في لوحة الإدارة</h3>
+  <p class="small">تم تسجيل الدخول والتحقق من صلاحيات المسؤول.</p>
+  <button class="danger" id="logoutBtn">تسجيل الخروج</button>
+  <button class="secondary" id="refreshBtn">تحديث البيانات</button>
+  <p id="dashboardMessage"></p>
+ </div>
+
+ <div class="stats">
+  <div class="stat">عدد الطلاب<strong id="studentsCount">—</strong></div>
+  <div class="stat">عدد المشروعات<strong id="projectsCount">—</strong></div>
+  <div class="stat">عدد الأبحاث<strong id="researchCount">—</strong></div>
+ </div>
+
+ <div class="box" style="margin-top:16px">
+  <div class="tabs">
+   <button data-tab="students">الطلاب</button>
+   <button data-tab="projects">المشروعات</button>
+   <button data-tab="questions">الأسئلة</button>
+   <button data-tab="researches">الأبحاث</button>
+  </div>
+
+  <section id="studentsTab" class="tabContent">
+   <h3>إدارة الطلاب</h3>
+   <div id="studentsList" class="small">جارٍ تحميل الطلاب...</div>
+  </section>
+
+  <section id="projectsTab" class="tabContent hidden">
+   <h3>إضافة مشروع جديد</h3>
+   <form id="projectForm">
+    <label>اسم المشروع</label>
+    <input id="projectTitle" required placeholder="اسم المشروع">
+    <label>وصف المشروع</label>
+    <textarea id="projectDescription" placeholder="وصف مختصر للمشروع"></textarea>
+    <button type="submit">إضافة المشروع</button>
+   </form>
+   <hr style="border-color:#344968">
+   <h3>المشروعات الحالية</h3>
+   <div id="projectsList" class="small">جارٍ التحميل...</div>
+  </section>
+
+  <section id="questionsTab" class="tabContent hidden">
+   <h3>إضافة سؤال فرعي</h3>
+   <form id="questionForm">
+    <label>اختر المشروع</label>
+    <select id="questionProject" required></select>
+    <label>السؤال الفرعي</label>
+    <textarea id="questionText" required placeholder="اكتب السؤال هنا"></textarea>
+    <button type="submit">إضافة السؤال</button>
+   </form>
+   <hr style="border-color:#344968">
+   <h3>الأسئلة الحالية</h3>
+   <div id="questionsList" class="small">جارٍ التحميل...</div>
+  </section>
+
+  <section id="researchesTab" class="tabContent hidden">
+   <h3>متابعة الأبحاث</h3>
+   <div id="researchesList" class="small">جارٍ التحميل...</div>
+  </section>
+ </div>
+</section>
+</main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://lnippsrtagxhszyvabmj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k";
-
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
 const ADMIN_EMAIL = "mahmoud889964637@gmail.com";
 
-document.getElementById("adminForm").addEventListener("submit", async e => {
-  e.preventDefault();
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-  const message = document.getElementById("message");
-  const button = document.getElementById("submitBtn");
-  const phone = document.getElementById("phone").value;
-  const password = document.getElementById("password").value;
+const $ = id => document.getElementById(id);
+let projectsCache = [];
 
-  if (phone !== "01103886188") {
-    message.textContent = "رقم الهاتف غير صحيح.";
+function showMessage(id,text,error=false){
+  $(id).textContent=text;
+  $(id).style.color=error?"#ffb6b6":"#9bd5ff";
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+async function verifyAdmin(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)return false;
+  const {data,error}=await db.rpc("is_admin");
+  if(error || data!==true)return false;
+  return true;
+}
+
+async function openDashboard(){
+  const valid=await verifyAdmin();
+  if(!valid){
+    await db.auth.signOut();
+    $("dashboard").classList.add("hidden");
+    $("loginSection").classList.remove("hidden");
     return;
   }
+  $("loginSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  await loadAll();
+}
 
-  button.disabled = true;
-  message.textContent = "جارٍ التحقق من بيانات الدخول...";
-
-  try {
-    const { data, error } = await db.auth.signInWithPassword({
-      email: ADMIN_EMAIL,
-      password: password
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("loginBtn").disabled=true;
+  showMessage("loginMessage","جارٍ التحقق من الحساب...");
+  try{
+    const {error}=await db.auth.signInWithPassword({
+      email:ADMIN_EMAIL,
+      password:$("password").value
     });
+    if(error)throw error;
 
-    if (error) throw error;
-
-    const { data: isAdmin, error: adminError } =
-      await db.rpc("is_admin");
-
-    if (adminError) throw adminError;
-
-    if (isAdmin !== true) {
+    const valid=await verifyAdmin();
+    if(!valid){
       await db.auth.signOut();
       throw new Error("هذا الحساب ليس لديه صلاحية الإدارة.");
     }
-
-    message.textContent = "تم التحقق من حساب الإدارة بنجاح.";
-    message.style.color = "#7ee0a1";
-
-    // سنحدد صفحة لوحة الإدارة في الخطوة التالية.
-  } catch (error) {
-    message.textContent = error.message || "حدث خطأ أثناء تسجيل الدخول.";
-    message.style.color = "#ffb6b6";
-  } finally {
-    button.disabled = false;
+    $("password").value="";
+    await openDashboard();
+  }catch(error){
+    showMessage("loginMessage",error.message || "تعذر تسجيل الدخول",true);
+  }finally{
+    $("loginBtn").disabled=false;
   }
 });
+
+$("logoutBtn").onclick=async()=>{
+  await db.auth.signOut();
+  $("dashboard").classList.add("hidden");
+  $("loginSection").classList.remove("hidden");
+  showMessage("loginMessage","تم تسجيل الخروج.");
+};
+
+$("refreshBtn").onclick=loadAll;
+
+document.querySelectorAll("[data-tab]").forEach(button=>{
+  button.onclick=()=>{
+    document.querySelectorAll(".tabContent").forEach(x=>x.classList.add("hidden"));
+    $(button.dataset.tab+"Tab").classList.remove("hidden");
+  };
+});
+
+async function loadAll(){
+  showMessage("dashboardMessage","جارٍ تحميل البيانات...");
+  try{
+    const results=await Promise.all([
+      db.from("profiles").select("id,full_name,created_at").order("created_at",{ascending:false}),
+      db.from("projects").select("id,title,description,is_active,created_at").order("created_at",{ascending:false}),
+      db.from("sub_questions").select("id,project_id,question").order("created_at",{ascending:false}),
+      db.from("researches").select("id,student_id,sub_question_id,content,status,created_at").order("created_at",{ascending:false})
+    ]);
+
+    const [students,projects,questions,researches]=results;
+    for(const result of results){
+      if(result.error)throw result.error;
+    }
+
+    projectsCache=projects.data||[];
+    $("studentsCount").textContent=students.data.length;
+    $("projectsCount").textContent=projects.data.length;
+    $("researchCount").textContent=researches.data.length;
+
+    renderStudents(students.data);
+    renderProjects(projects.data);
+    renderQuestions(questions.data);
+    renderResearches(researches.data,students.data,questions.data);
+
+    $("questionProject").innerHTML=projectsCache.map(p=>
+      `<option value="${escapeHTML(p.id)}">${escapeHTML(p.title)}</option>`
+    ).join("");
+
+    showMessage("dashboardMessage","تم تحديث البيانات.");
+  }catch(error){
+    showMessage("dashboardMessage","تعذر تحميل البيانات: "+error.message,true);
+  }
+}
+
+function renderStudents(rows){
+  $("studentsList").innerHTML=rows.length?rows.map(s=>`
+    <div class="item">
+      <strong>${escapeHTML(s.full_name)}</strong>
+      <div class="small">رقم الحساب: ${escapeHTML(s.id)}</div>
+      <div class="small">تاريخ التسجيل: ${new Date(s.created_at).toLocaleDateString("ar-EG")}</div>
+    </div>`).join(""):"لا يوجد طلاب حتى الآن.";
+}
+
+function renderProjects(rows){
+  $("projectsList").innerHTML=rows.length?rows.map(p=>`
+    <div class="item">
+      <strong>${escapeHTML(p.title)}</strong>
+      <p class="small">${escapeHTML(p.description||"لا يوجد وصف")}</p>
+      <p class="small">الحالة: ${p.is_active?"نشط":"متوقف"}</p>
+      <button class="secondary" onclick="toggleProject('${escapeHTML(p.id)}',${!p.is_active})">
+        ${p.is_active?"إيقاف المشروع":"تفعيل المشروع"}
+      </button>
+    </div>`).join(""):"لا توجد مشروعات.";
+}
+
+function renderQuestions(rows){
+  const names=Object.fromEntries(projectsCache.map(p=>[p.id,p.title]));
+  $("questionsList").innerHTML=rows.length?rows.map(q=>`
+    <div class="item">
+      <strong>${escapeHTML(names[q.project_id]||"مشروع غير معروف")}</strong>
+      <p>${escapeHTML(q.question)}</p>
+    </div>`).join(""):"لا توجد أسئلة.";
+}
+
+function renderResearches(rows,students,questions){
+  const studentNames=Object.fromEntries(students.map(s=>[s.id,s.full_name]));
+  const questionNames=Object.fromEntries(questions.map(q=>[q.id,q.question]));
+  $("researchesList").innerHTML=rows.length?rows.map(r=>`
+    <div class="item">
+      <strong>الطالب: ${escapeHTML(studentNames[r.student_id]||"غير معروف")}</strong>
+      <p class="small">السؤال: ${escapeHTML(questionNames[r.sub_question_id]||"غير معروف")}</p>
+      <p class="small">الحالة: ${escapeHTML(r.status||"مسودة")}</p>
+      <details>
+       <summary>عرض محتوى البحث</summary>
+       <p style="white-space:pre-wrap">${escapeHTML(r.content||"لا يوجد محتوى")}</p>
+      </details>
+    </div>`).join(""):"لا توجد أبحاث حتى الآن.";
+}
+
+async function toggleProject(id,active){
+  const {error}=await db.from("projects").update({is_active:active}).eq("id",id);
+  if(error){showMessage("dashboardMessage",error.message,true);return;}
+  await loadAll();
+}
+
+$("projectForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const title=$("projectTitle").value.trim();
+  const description=$("projectDescription").value.trim();
+  if(!title)return;
+  const {error}=await db.from("projects").insert({title,description});
+  if(error){showMessage("dashboardMessage",error.message,true);return;}
+  $("projectForm").reset();
+  await loadAll();
+  showMessage("dashboardMessage","تمت إضافة المشروع.");
+});
+
+$("questionForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const project_id=$("questionProject").value;
+  const question=$("questionText").value.trim();
+  if(!project_id||!question)return;
+  const {error}=await db.from("sub_questions").insert({project_id,question});
+  if(error){showMessage("dashboardMessage",error.message,true);return;}
+  $("questionText").value="";
+  await loadAll();
+  showMessage("dashboardMessage","تمت إضافة السؤال.");
+});
+
+db.auth.onAuthStateChange((_event,session)=>{
+  if(!session){
+    $("dashboard").classList.add("hidden");
+    $("loginSection").classList.remove("hidden");
+  }
+});
+
+openDashboard();
 </script>
 </body>
 </html>
