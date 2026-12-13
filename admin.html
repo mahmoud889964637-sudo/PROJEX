@@ -41,7 +41,7 @@ a{color:#9bbaff}hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 <div id="notice" class="msg hidden"></div>
 <div class="grid" id="stats"></div>
 <nav class="tabs panel" style="padding:10px">
-<button onclick="showTab('students')">الطلاب</button><button onclick="showTab('projects')">المشروعات</button><button onclick="showTab('questions')">الأسئلة</button><button onclick="showTab('researches')">الأبحاث</button><button onclick="showTab('payments')">طلبات الدفع</button><button onclick="showTab('codes')">أكواد التفعيل</button><button onclick="showTab('settings')">إعدادات الدفع</button>
+<button onclick="showTab('students')">الطلاب</button><button onclick="showTab('projects')">المشروعات</button><button onclick="showTab('questions')">الأسئلة</button><button onclick="showTab('grouping')">📚 تجميع المشروعات PDF</button><button onclick="showTab('researches')">الأبحاث</button><button onclick="showTab('payments')">طلبات الدفع</button><button onclick="showTab('codes')">أكواد التفعيل</button><button onclick="showTab('settings')">إعدادات الدفع</button>
 </nav>
 <section id="tab-students" class="panel tab"><h2>الطلاب</h2><div id="studentsTable"></div></section>
 <section id="tab-projects" class="panel tab hidden">
@@ -51,7 +51,12 @@ a{color:#9bbaff}hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 <section id="tab-questions" class="panel tab hidden">
 <h2>الأسئلة الفرعية</h2><label>المشروع</label><select id="questionProject"></select><label>نص السؤال الفرعي</label><textarea id="questionText"></textarea><button onclick="addQuestion()">إضافة سؤال</button><hr><div id="questionsTable"></div>
 </section>
-<section id="tab-researches" class="panel tab hidden"><h2>الأبحاث المرسلة</h2><div id="researchesTable"></div></section>
+<section id="tab-grouping" class="panel tab hidden">
+<h2>📚 تجميع المشروعات والأسئلة في PDF</h2>
+<p class="muted">حدد مشروعًا أو أكثر لجمع عناوينها وأوصافها وجميع أسئلتها الفرعية في مستند واحد. من نافذة الطباعة اختر «حفظ كملف PDF».</p>
+<div class="actions"><button class="secondary" onclick="selectAllGroupProjects(true)">تحديد الكل</button><button class="secondary" onclick="selectAllGroupProjects(false)">إلغاء التحديد</button><button class="good" onclick="generateProjectsPDF()">إنشاء PDF</button></div>
+<div id="groupProjectsList">جاري تحميل المشروعات...</div><div id="groupingMsg" class="msg hidden"></div>
+</section><section id="tab-researches" class="panel tab hidden"><h2>الأبحاث المرسلة</h2><div id="researchesTable"></div></section>
 <section id="tab-payments" class="panel tab hidden"><h2>طلبات الدفع</h2><p class="muted">راجع الإيصال. يظهر اسم المادة في كل طلب. الموافقة تمنح الاشتراك للمادة المحددة فقط.</p><div id="paymentsTable"></div></section>
 <section id="tab-codes" class="panel tab hidden">
 <h2>إنشاء كود اشتراك لمادة</h2>
@@ -93,9 +98,35 @@ function showTab(name){document.querySelectorAll(".tab").forEach(x=>x.classList.
 async function login(){try{$("loginMsg").classList.add("hidden");const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;if(data.user.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){await db.auth.signOut();throw new Error("هذا الحساب ليس بريد المدير المعتمد.");}await enterApp();}catch(e){$("loginMsg").textContent=e.message;$("loginMsg").className="msg error";}}
 async function logout(){await db.auth.signOut();$("app").classList.add("hidden");$("loginBox").classList.remove("hidden");$("logoutBtn").classList.add("hidden");$("adminLabel").textContent="";}
 async function enterApp(){const {data:{user}}=await db.auth.getUser();if(!user)return;if(user.email.toLowerCase()!==ADMIN_EMAIL.toLowerCase())throw new Error("الحساب الحالي ليس حساب المدير.");const {data,error}=await db.rpc("is_admin");if(error)throw error;if(data!==true)throw new Error("الحساب غير مضاف إلى جدول admin_users أو ليس لديه صلاحية المدير.");$("loginBox").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("adminLabel").textContent=user.email;await loadAll();}
-async function loadAll(){await Promise.all([loadStudents(),loadProjects(),loadQuestions(),loadResearches(),loadPayments(),loadCodes(),loadSettings()]);$("stats").innerHTML=`<div class="stat">الطلاب<b>${profilesCache.length}</b></div><div class="stat">المشروعات<b>${projectsCache.length}</b></div><div class="stat">طلبات الدفع المعروضة<b>${document.querySelectorAll("#paymentsTable tbody tr").length}</b></div>`;}
+async function loadAll(){await Promise.all([loadStudents(),loadProjects(),loadQuestions(),loadResearches(),loadPayments(),loadCodes(),loadSettings()]);await loadGroupProjects();$("stats").innerHTML=`<div class="stat">الطلاب<b>${profilesCache.length}</b></div><div class="stat">المشروعات<b>${projectsCache.length}</b></div><div class="stat">طلبات الدفع المعروضة<b>${document.querySelectorAll("#paymentsTable tbody tr").length}</b></div>`;}
 async function loadStudents(){const {data,error}=await db.from("profiles").select("*").order("created_at",{ascending:false}).limit(500);if(error)throw error;profilesCache=data||[];$("studentsTable").innerHTML=table(["الاسم","البريد/المعرّف","تاريخ التسجيل"],profilesCache.map(p=>[esc(p.full_name||p.name||"—"),esc(p.email||p.id||"—"),esc(p.created_at?new Date(p.created_at).toLocaleString("ar-EG"):"—")]));}
 function table(headers,rows){if(!rows.length)return'<p class="muted">لا توجد بيانات حتى الآن.</p>';return'<div class="tablewrap"><table><thead><tr>'+headers.map(x=>`<th>${x}</th>`).join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>`<td>${x??""}</td>`).join("")+'</tr>').join("")+'</tbody></table></div>';}
+
+async function loadGroupProjects(){
+ const box=$("groupProjectsList");
+ const {data,error}=await db.from("projects").select("id,title,description,subject,is_active").order("subject").order("created_at");
+ if(error)throw error;
+ box.innerHTML=(data||[]).map(p=>'<label style="display:flex;gap:10px;padding:10px;margin:7px 0;background:#1b2948;border-radius:9px"><input class="group-project-check" type="checkbox" value="'+esc(p.id)+'" style="width:auto"><span><b>'+esc(p.title)+'</b><br><small>'+esc(subjectNames[p.subject]||p.subject||"—")+'</small></span></label>').join("")||"لا توجد مشروعات.";
+}
+function selectAllGroupProjects(v){document.querySelectorAll(".group-project-check").forEach(x=>x.checked=v);}
+async function generateProjectsPDF(){
+ const msg=$("groupingMsg");msg.className="msg";msg.classList.remove("hidden");
+ try{
+  const ids=Array.from(document.querySelectorAll(".group-project-check:checked")).map(x=>x.value);
+  if(!ids.length)throw new Error("حدد مشروعًا واحدًا على الأقل.");
+  const a=await db.from("projects").select("id,title,description,subject").in("id",ids);if(a.error)throw a.error;
+  const b=await db.from("sub_questions").select("id,project_id,question").in("project_id",ids).order("created_at");if(b.error)throw b.error;
+  const safe=s=>esc(s).replace(/\n/g,"<br>");
+  const sections=(a.data||[]).map((p,i)=>{
+   const qs=(b.data||[]).filter(q=>q.project_id===p.id);
+   return '<section><h2>'+(i+1)+'. '+safe(p.title)+'</h2><p>'+safe(p.description||"")+'</p><h3>الأسئلة الفرعية</h3>'+(qs.length?qs.map((q,j)=>'<p class="q"><b>السؤال '+(j+1)+':</b> '+safe(q.question)+'</p>').join(""):"<p>لا توجد أسئلة فرعية.</p>")+'</section>';
+  }).join("");
+  const w=window.open("","_blank");if(!w)throw new Error("اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.");
+  w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>مشروعات PROJEX</title><style>body{font-family:Tahoma,Arial;direction:rtl;line-height:1.9;padding:25px;color:#172033}h1{text-align:center;color:#174b82}section{border-bottom:2px solid #ccd7e5;padding:12px 0 20px;page-break-inside:avoid}h2{color:#174b82}.q{background:#f1f5fa;padding:8px;border-right:4px solid #287fe5;page-break-inside:avoid}@media print{body{padding:12mm}}</style><h1>منصة PROJEX</h1><p style="text-align:center">تجميع المشروعات والأسئلة الفرعية</p>'+sections+'<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></html>');
+  w.document.close();msg.textContent="تم تجهيز الملف. اختر حفظ كملف PDF من نافذة الطباعة.";msg.className="msg success";
+ }catch(e){msg.textContent=e.message||String(e);msg.className="msg error";fail(e);}
+}
+
 async function loadProjects(){const {data,error}=await db.from("projects").select("*").order("created_at",{ascending:false});if(error)throw error;projectsCache=data||[];$("projectsTable").innerHTML=table(["المشروع","المادة","الحالة","الإجراءات"],projectsCache.map(p=>[esc(p.title),esc(subjectNames[p.subject]||p.subject),p.is_active?'<span class="pill">نشط</span>':'<span class="pill">متوقف</span>',`<div class="actions"><button class="${p.is_active?'danger':'good'}" onclick="toggleProject('${p.id}',${!p.is_active})">${p.is_active?'إيقاف':'تفعيل'}</button></div>`]));$("questionProject").innerHTML=projectsCache.map(p=>`<option value="${p.id}">${esc(p.title)}</option>`).join("");}
 async function addProject(){try{const title=$("projectTitle").value.trim();if(!title)throw new Error("اكتب اسم المشروع.");const {error}=await db.from("projects").insert({title,description:$("projectDesc").value.trim(),subject:$("projectSubject").value,is_active:true,is_free:false});if(error)throw error;$("projectTitle").value="";$("projectDesc").value="";await loadProjects();notify("تمت إضافة المشروع.");}catch(e){fail(e);}}
 async function toggleProject(id,value){try{const {error}=await db.from("projects").update({is_active:value}).eq("id",id);if(error)throw error;await loadProjects();notify("تم تحديث حالة المشروع.");}catch(e){fail(e);}}
