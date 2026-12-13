@@ -85,11 +85,12 @@
       .hero{margin:35px auto}
     }
   </style>
-</head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
 <body>
   <header>
     <div class="logo">PROJEX<span>.</span></div>
-    <div class="header-actions"><div>منصة المشروعات الذكية</div><a class="admin-button" href="admin.html" aria-label="فتح لوحة إدارة PROJEX">⚙ لوحة الإدارة</a></div>
+    <div class="header-actions"><div>منصة المشروعات الذكية</div><a id="adminDashboardLink" class="admin-button" href="admin.html" aria-label="فتح لوحة إدارة PROJEX" hidden>⚙ لوحة الإدارة</a></div>
   </header>
 
   <main>
@@ -123,6 +124,19 @@
     </section>
   </main>
 
+
+  <script>
+    (async function(){
+      const link=document.getElementById("adminDashboardLink");
+      try {
+        const client=window.supabase.createClient("https://lnippsrtagxhszyvabmj.supabase.co","sb_publishable_GFy0gNYoQm6GZHdRAZA95Q_9vXXU7-k");
+        const {data:{session}}=await client.auth.getSession();
+        if(!session) return;
+        const {data,error}=await client.rpc("is_admin");
+        if(!error && data===true) link.hidden=false;
+      } catch(e) { console.warn("PROJEX admin link check:",e); }
+    })();
+  </script>
   <footer>
     PROJEX © 2026 — فكرتك تتحول إلى مشروع
   </footer>
