@@ -52,10 +52,11 @@ a{color:#9bbaff}hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 <h2>الأسئلة الفرعية</h2><label>المشروع</label><select id="questionProject"></select><label>نص السؤال الفرعي</label><textarea id="questionText"></textarea><button onclick="addQuestion()">إضافة سؤال</button><hr><div id="questionsTable"></div>
 </section>
 <section id="tab-grouping" class="panel tab hidden">
-<h2>📚 تجميع المشروعات والأسئلة في PDF</h2>
-<p class="muted">حدد مشروعًا أو أكثر لجمع عناوينها وأوصافها وجميع أسئلتها الفرعية في مستند واحد. من نافذة الطباعة اختر «حفظ كملف PDF».</p>
-<div class="actions"><button class="secondary" onclick="selectAllGroupProjects(true)">تحديد الكل</button><button class="secondary" onclick="selectAllGroupProjects(false)">إلغاء التحديد</button><button class="good" onclick="generateProjectsPDF()">إنشاء PDF</button></div>
-<div id="groupProjectsList">جاري تحميل المشروعات...</div><div id="groupingMsg" class="msg hidden"></div>
+<h2>📚 تجميع أبحاث الطلاب حسب المشروع</h2>
+<p class="muted">اختر مشروعًا واحدًا لعرض كل سؤال فرعي وتحته أسماء الطلاب والأبحاث التي قدموها، ثم اطبع المشروع كاملًا في ملف PDF.</p>
+<label>اختر المشروع</label><select id="groupProjectSelect"><option value="">اختر المشروع...</option></select>
+<div class="actions"><button onclick="loadSelectedProjectSubmissions()">عرض الطلاب والأبحاث</button><button class="good" onclick="generateProjectsPDF()">طباعة المشروع PDF</button></div>
+<div id="groupProjectsList" class="msg">اختر مشروعًا لعرض تفاصيله.</div><div id="groupingMsg" class="msg hidden"></div>
 </section><section id="tab-researches" class="panel tab hidden"><h2>الأبحاث المرسلة</h2><div id="researchesTable"></div></section>
 <section id="tab-payments" class="panel tab hidden"><h2>طلبات الدفع</h2><p class="muted">راجع الإيصال. يظهر اسم المادة في كل طلب. الموافقة تمنح الاشتراك للمادة المحددة فقط.</p><div id="paymentsTable"></div></section>
 <section id="tab-codes" class="panel tab hidden">
@@ -103,27 +104,49 @@ async function loadStudents(){const {data,error}=await db.from("profiles").selec
 function table(headers,rows){if(!rows.length)return'<p class="muted">لا توجد بيانات حتى الآن.</p>';return'<div class="tablewrap"><table><thead><tr>'+headers.map(x=>`<th>${x}</th>`).join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>`<td>${x??""}</td>`).join("")+'</tr>').join("")+'</tbody></table></div>';}
 
 async function loadGroupProjects(){
- const box=$("groupProjectsList");
- const {data,error}=await db.from("projects").select("id,title,description,subject,is_active").order("subject").order("created_at");
+ const sel=$("groupProjectSelect");
+ const {data,error}=await db.from("projects").select("id,title,subject,is_active").order("subject").order("created_at");
  if(error)throw error;
- box.innerHTML=(data||[]).map(p=>'<label style="display:flex;gap:10px;padding:10px;margin:7px 0;background:#1b2948;border-radius:9px"><input class="group-project-check" type="checkbox" value="'+esc(p.id)+'" style="width:auto"><span><b>'+esc(p.title)+'</b><br><small>'+esc(subjectNames[p.subject]||p.subject||"—")+'</small></span></label>').join("")||"لا توجد مشروعات.";
+ sel.innerHTML='<option value="">اختر المشروع...</option>'+(data||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title)+' — '+esc(subjectNames[p.subject]||p.subject||"")+'</option>').join("");
 }
-function selectAllGroupProjects(v){document.querySelectorAll(".group-project-check").forEach(x=>x.checked=v);}
+async function loadSelectedProjectSubmissions(){
+ const box=$("groupProjectsList");box.textContent="جاري تحميل أبحاث الطلاب...";
+ try{
+  const projectId=$("groupProjectSelect").value;
+  if(!projectId)throw new Error("اختر المشروع أولًا.");
+  const p=await db.from("projects").select("id,title,description,subject").eq("id",projectId).single();if(p.error)throw p.error;
+  const q=await db.from("sub_questions").select("id,question").eq("project_id",projectId).order("created_at");if(q.error)throw q.error;
+  const r=await db.from("researches").select("id,student_id,sub_question_id,content,status,created_at").in("sub_question_id",(q.data||[]).map(x=>x.id)).order("created_at");
+  if(r.error)throw r.error;
+  const studentIds=[...new Set((r.data||[]).map(x=>x.student_id).filter(Boolean))];
+  let names={};
+  if(studentIds.length){const s=await db.from("profiles").select("id,full_name").in("id",studentIds);if(s.error)throw s.error;(s.data||[]).forEach(x=>names[x.id]=x.full_name||"");}
+  const safe=s=>esc(s||"").replace(/\n/g,"<br>");
+  const nameOf=x=>{const m=(x.content||"").match(/اسم الطالب\s*[:：]\s*([^\n\r]+)/);return (m&&m[1].trim())||names[x.student_id]||"اسم الطالب غير مسجل";};
+  window.groupingProjectData={project:p.data,questions:q.data||[],researches:r.data||[],names};
+  box.innerHTML='<h3>'+esc(p.data.title)+'</h3><p>'+safe(p.data.description||"")+'</p>'+
+   ((q.data||[]).map((item,i)=>{
+    const list=(r.data||[]).filter(x=>x.sub_question_id===item.id);
+    return '<article style="padding:13px;margin:12px 0;background:#101a31;border:1px solid #2b3a5d;border-radius:10px"><h3>السؤال الفرعي '+(i+1)+'</h3><p>'+safe(item.question)+'</p><b>الطلاب والأبحاث ('+list.length+')</b>'+
+     (list.length?list.map((x,j)=>'<div style="padding:10px;margin:8px 0;background:#1b2948;border-radius:8px"><b>'+(j+1)+'. '+safe(nameOf(x))+'</b><p>'+safe(x.content||"لم يكتب الطالب محتوى البحث بعد.")+'</p><small>الحالة: '+safe(x.status||"—")+'</small></div>').join(""):'<p class="muted">لا يوجد طلاب قدموا أبحاثًا لهذا السؤال حتى الآن.</p>')+'</article>';
+   }).join("")||'<p>لا توجد أسئلة فرعية في هذا المشروع.</p>');
+ }catch(e){box.textContent=e.message||String(e);fail(e);}
+}
 async function generateProjectsPDF(){
  const msg=$("groupingMsg");msg.className="msg";msg.classList.remove("hidden");
  try{
-  const ids=Array.from(document.querySelectorAll(".group-project-check:checked")).map(x=>x.value);
-  if(!ids.length)throw new Error("حدد مشروعًا واحدًا على الأقل.");
-  const a=await db.from("projects").select("id,title,description,subject").in("id",ids);if(a.error)throw a.error;
-  const b=await db.from("sub_questions").select("id,project_id,question").in("project_id",ids).order("created_at");if(b.error)throw b.error;
-  const safe=s=>esc(s).replace(/\n/g,"<br>");
-  const sections=(a.data||[]).map((p,i)=>{
-   const qs=(b.data||[]).filter(q=>q.project_id===p.id);
-   return '<section><h2>'+(i+1)+'. '+safe(p.title)+'</h2><p>'+safe(p.description||"")+'</p><h3>الأسئلة الفرعية</h3>'+(qs.length?qs.map((q,j)=>'<p class="q"><b>السؤال '+(j+1)+':</b> '+safe(q.question)+'</p>').join(""):"<p>لا توجد أسئلة فرعية.</p>")+'</section>';
+  const d=window.groupingProjectData;
+  if(!d||!d.project||$("groupProjectSelect").value!==d.project.id)throw new Error("اعرض الطلاب والأبحاث للمشروع أولًا.");
+  const safe=s=>esc(s||"").replace(/\n/g,"<br>");
+  const nameOf=x=>{const m=(x.content||"").match(/اسم الطالب\s*[:：]\s*([^\n\r]+)/);return (m&&m[1].trim())||d.names[x.student_id]||"اسم الطالب غير مسجل";};
+  const sections=d.questions.map((q,i)=>{
+   const list=d.researches.filter(x=>x.sub_question_id===q.id);
+   return '<section><h2>السؤال الفرعي '+(i+1)+'</h2><h3>'+safe(q.question)+'</h3>'+
+    (list.length?list.map((x,j)=>'<article><h4>الطالب '+(j+1)+': '+safe(nameOf(x))+'</h4><div>'+safe(x.content||"لم يكتب الطالب محتوى البحث بعد.")+'</div></article>').join(""):'<p>لا توجد أبحاث مقدمة لهذا السؤال.</p>')+'</section>';
   }).join("");
   const w=window.open("","_blank");if(!w)throw new Error("اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.");
-  w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>مشروعات PROJEX</title><style>body{font-family:Tahoma,Arial;direction:rtl;line-height:1.9;padding:25px;color:#172033}h1{text-align:center;color:#174b82}section{border-bottom:2px solid #ccd7e5;padding:12px 0 20px;page-break-inside:avoid}h2{color:#174b82}.q{background:#f1f5fa;padding:8px;border-right:4px solid #287fe5;page-break-inside:avoid}@media print{body{padding:12mm}}</style><h1>منصة PROJEX</h1><p style="text-align:center">تجميع المشروعات والأسئلة الفرعية</p>'+sections+'<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></html>');
-  w.document.close();msg.textContent="تم تجهيز الملف. اختر حفظ كملف PDF من نافذة الطباعة.";msg.className="msg success";
+  w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>'+safe(d.project.title)+'</title><style>body{font-family:Tahoma,Arial;direction:rtl;line-height:1.9;padding:24px;color:#172033}h1{text-align:center;color:#174b82}section{border-bottom:2px solid #ccd7e5;padding:12px 0 20px}h2{color:#174b82}article{padding:12px;margin:12px 0;border:1px solid #ccd7e5;border-radius:8px;page-break-inside:avoid}h4{margin:0 0 8px;color:#174b82;white-space:pre-wrap}article div{white-space:pre-wrap;overflow-wrap:anywhere}@media print{body{padding:10mm}}</style><h1>منصة PROJEX</h1><h2>'+safe(d.project.title)+'</h2><p>'+safe(d.project.description||"")+'</p>'+sections+'<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></html>');
+  w.document.close();msg.textContent="تم تجهيز المشروع بأسماء الطلاب وأبحاثهم. اختر حفظ كملف PDF من نافذة الطباعة.";msg.className="msg success";
  }catch(e){msg.textContent=e.message||String(e);msg.className="msg error";fail(e);}
 }
 
